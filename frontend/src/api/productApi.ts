@@ -1,32 +1,38 @@
 import request from './request';
-import type { ApiResponse, PageResult, PageQuery } from '@/types/common';
-import type { Product, ProductCreateRequest, ProductQuery } from '@/types/product';
+import type { ApiResponse, PageQuery, PageResult } from '@/types/common';
+import type {
+  Category,
+  Product,
+  ProductCreateRequest,
+  ProductCreateResponse,
+  ProductListItem,
+  ProductQuery,
+} from '@/types/product';
 
-export function getProductList(params: ProductQuery & PageQuery) {
-  return request.get<ApiResponse<PageResult<Product>>>('/products', { params });
+export function getCategories() {
+  return request.get<ApiResponse<Category[]>>('/categories');
 }
 
-export function getProductById(id: number) {
-  return request.get<ApiResponse<Product>>(`/products/${id}`);
+export function listProducts(params: ProductQuery & PageQuery) {
+  return request.get<ApiResponse<PageResult<ProductListItem>>>('/products', { params });
+}
+
+export function getProduct(productId: number) {
+  return request.get<ApiResponse<Product>>(`/products/${productId}`);
 }
 
 export function createProduct(data: ProductCreateRequest) {
-  return request.post<ApiResponse<Product>>('/products', data);
+  return request.post<ApiResponse<ProductCreateResponse>>('/products', data);
 }
 
-export function updateProduct(id: number, data: Partial<ProductCreateRequest>) {
-  return request.put<ApiResponse<Product>>(`/products/${id}`, data);
+export function updateProduct(productId: number, data: ProductCreateRequest) {
+  return request.put<ApiResponse<ProductCreateResponse>>(`/products/${productId}`, data);
 }
 
-export function deleteProduct(id: number) {
-  return request.delete<ApiResponse<null>>(`/products/${id}`);
+export function offShelfProduct(productId: number) {
+  return request.delete<ApiResponse<null>>(`/products/${productId}`);
 }
 
-export function offShelfProduct(id: number) {
-  return request.patch<ApiResponse<null>>(`/products/${id}/off-shelf`);
-}
-
-/** 获取当前用户发布的商品 */
-export function getMyProducts(params: PageQuery) {
-  return request.get<ApiResponse<PageResult<Product>>>('/products/mine', { params });
+export function markSold(productId: number) {
+  return request.put<ApiResponse<null>>(`/products/${productId}/sold`);
 }

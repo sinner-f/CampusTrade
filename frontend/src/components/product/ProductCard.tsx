@@ -1,0 +1,67 @@
+import { Heart } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import type { ProductListItem } from '@/types/product';
+import { CONDITION_LABELS, STATUS_LABELS } from '@/utils/constants';
+
+interface ProductCardProps {
+  key?: string | number;
+  product: ProductListItem;
+}
+
+export function ProductCard({ product }: ProductCardProps) {
+  return (
+    <Link to={`/products/${product.id}`} className="block h-full">
+      <article className="bg-surface-container-lowest rounded-xl overflow-hidden border border-hairline hover:shadow-soft transition-shadow duration-300 group cursor-pointer flex flex-col h-full relative">
+        <button
+          type="button"
+          className="absolute top-3 right-3 z-10 w-8 h-8 bg-surface-container-lowest/80 backdrop-blur-sm rounded-full hidden group-hover:flex items-center justify-center text-on-surface-variant hover:text-error transition-colors shadow-sm"
+          onClick={(event) => event.preventDefault()}
+          aria-label="收藏商品"
+          title="收藏商品"
+        >
+          <Heart className="w-[18px] h-[18px]" />
+        </button>
+        <div className="relative w-full aspect-[4/3] bg-surface-container">
+          {product.coverImage ? (
+            <img
+              src={product.coverImage}
+              alt={product.title}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-muted text-sm">暂无图片</div>
+          )}
+          <span className="absolute top-2 left-2 px-2 py-1 rounded-md text-[12px] bg-surface-container-lowest/90 text-on-surface-variant">
+            {STATUS_LABELS[product.status] ?? product.status}
+          </span>
+        </div>
+        <div className="p-4 flex flex-col flex-grow">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="bg-primary/10 text-primary px-2 py-0.5 rounded text-[11px] font-semibold leading-tight">
+              {CONDITION_LABELS[product.condition] ?? product.condition}
+            </span>
+            <span className="text-xs text-muted truncate">{product.categoryName}</span>
+          </div>
+          <h3 className="font-body-md text-[16px] font-semibold text-on-surface line-clamp-2 mb-2 group-hover:text-primary transition-colors">
+            {product.title}
+          </h3>
+          <div className="mt-auto flex items-end justify-between gap-3 pt-2">
+            <span className="font-price-display text-[22px] text-primary font-bold">
+              ¥{Number(product.price).toLocaleString()}
+            </span>
+            <div className="flex items-center gap-1.5 min-w-0">
+              {product.seller?.avatar ? (
+                <img src={product.seller.avatar} alt={product.seller.nickname} className="w-5 h-5 rounded-full object-cover" />
+              ) : (
+                <div className="w-5 h-5 rounded-full bg-primary/10" />
+              )}
+              <span className="font-label-sm text-[11px] text-on-surface-variant truncate max-w-20">
+                {product.seller?.nickname ?? '校园卖家'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </Link>
+  );
+}

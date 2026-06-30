@@ -1,6 +1,6 @@
-# 阶段 2：文件与商品 MVP Implementation Plan
+﻿# 阶段 2：文件与商品 MVP Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 实现商品市场核心链路：游客浏览商品，登录用户上传图片、发布商品、编辑商品、下架商品、标记已售。
 
@@ -60,19 +60,19 @@ Response data:
 ```
 
 **Implementation detail:**
-- [ ] Implement `POST /api/v1/files/upload` accepting multipart field `file` and `type`.
-- [ ] Allow only `type=product` or `type=avatar`.
-- [ ] Reject files larger than 5MB.
-- [ ] Allow extensions and MIME types: `jpg`, `jpeg`, `png`, `webp`.
-- [ ] Save product images under `uploads/products/yyyy/MM/uuid.ext`; save avatars under `uploads/avatars/uuid.ext`.
-- [ ] Insert `file_record` with original name, stored name, URL, size, MIME, uploader ID.
-- [ ] Implement `GET /api/v1/files/info?url=...`.
-- [ ] Implement internal file info endpoint `GET /internal/v1/files/info?url=...` requiring `X-Internal-Token`.
-- [ ] Never use the original filename as a disk path.
-- [ ] Normalize Windows paths to returned URL format `/uploads/...`.
-- [ ] Reject empty files and extension/MIME mismatches.
-- [ ] Add upload root config with sane defaults for Windows and Linux.
-- [ ] Run:
+- [x] Implement `POST /api/v1/files/upload` accepting multipart field `file` and `type`.
+- [x] Allow only `type=product` or `type=avatar`.
+- [x] Reject files larger than 5MB.
+- [x] Allow extensions and MIME types: `jpg`, `jpeg`, `png`, `webp`.
+- [x] Save product images under `uploads/products/yyyy/MM/uuid.ext`; save avatars under `uploads/avatars/uuid.ext`.
+- [x] Insert `file_record` with original name, stored name, URL, size, MIME, uploader ID.
+- [x] Implement `GET /api/v1/files/info?url=...`.
+- [x] Implement internal file info endpoint `GET /internal/v1/files/info?url=...` requiring `X-Internal-Token`.
+- [x] Never use the original filename as a disk path.
+- [x] Normalize Windows paths to returned URL format `/uploads/...`.
+- [x] Reject empty files and extension/MIME mismatches.
+- [x] Add upload root config with sane defaults for Windows and Linux.
+- [x] Run:
 
 ```powershell
 cd backend
@@ -95,68 +95,68 @@ Expected: upload validation tests pass.
 - `PUT /api/v1/products/{productId}/sold`
 
 **Implementation detail:**
-- [ ] Implement category list from `product_category`.
-- [ ] Implement product query with `page`, `size`, `keyword`, `categoryCode`, `minPrice`, `maxPrice`, `sort`, `status`.
-- [ ] Implement product detail with seller summary and image list.
-- [ ] Implement create product requiring current user.
-- [ ] Implement update product requiring owner or admin.
-- [ ] Implement off-shelf requiring owner or admin.
-- [ ] Implement mark sold requiring owner.
-- [ ] Store product image URLs in `product_image` and return cover image in list response.
-- [ ] Use product status values `ON_SALE`, `PENDING_REVIEW`, `REJECTED`, `OFF_SHELF`, `SOLD`.
-- [ ] Validate title 2-80 chars, description 5-2000 chars, price `0.01-999999.99`, category exists, condition is allowed, images count 1-6.
-- [ ] Only show `ON_SALE` by default to visitors; owner/admin views can include other statuses.
-- [ ] Sort options: `NEWEST`, `PRICE_ASC`, `PRICE_DESC`.
-- [ ] Detail endpoint returns seller summary but not private account fields.
-- [ ] Off-shelf uses `OFF_SHELF` instead of physical delete.
-- [ ] Editing a `SOLD` product is forbidden unless admin explicitly off-shelves it.
+- [x] Implement category list from `product_category`.
+- [x] Implement product query with `page`, `size`, `keyword`, `categoryCode`, `minPrice`, `maxPrice`, `sort`, `status`.
+- [x] Implement product detail with seller summary and image list.
+- [x] Implement create product requiring current user.
+- [x] Implement update product requiring owner or admin.
+- [x] Implement off-shelf requiring owner or admin.
+- [x] Implement mark sold requiring owner.
+- [x] Store product image URLs in `product_image` and return cover image in list response.
+- [x] Use product status values `ON_SALE`, `PENDING_REVIEW`, `REJECTED`, `OFF_SHELF`, `SOLD`.
+- [x] Validate title 2-80 chars, description 5-2000 chars, price `0.01-999999.99`, category exists, condition is allowed, images count 1-6.
+- [x] Only show `ON_SALE` by default to visitors; owner/admin views can include other statuses.
+- [x] Sort options: `NEWEST`, `PRICE_ASC`, `PRICE_DESC`.
+- [x] Detail endpoint returns seller summary but not private account fields.
+- [x] Off-shelf uses `OFF_SHELF` instead of physical delete.
+- [x] Editing a `SOLD` product is forbidden unless admin explicitly off-shelves it.
 
 ### Task 3: Cross-Service Validation
 
 **Purpose:** 保持服务边界清晰，商品服务不直接查用户表或文件表。
 
 **Implementation detail:**
-- [ ] Product create/update calls file-service `GET /internal/v1/files/info` for each image URL.
-- [ ] Product create/update calls user-service internal API to ensure seller status is `NORMAL`.
-- [ ] Before AI service is implemented, add local audit adapter: normal content becomes `ON_SALE`; content containing seeded risk words becomes `PENDING_REVIEW`.
-- [ ] Record product audit decision in `product_audit_log`.
-- [ ] Add timeouts for user/file internal clients.
-- [ ] If file-service is unavailable, return `502` and do not create product.
-- [ ] If user-service says seller is banned, return `403`.
-- [ ] If any image URL does not belong to the current uploader, either reject it or document why cross-user image reuse is allowed. Prefer rejection.
-- [ ] Preserve audit reason so admin can see why a product is pending.
+- [x] Product create/update calls file-service `GET /internal/v1/files/info` for each image URL.
+- [x] Product create/update calls user-service internal API to ensure seller status is `NORMAL`.
+- [x] Before AI service is implemented, add local audit adapter: normal content becomes `ON_SALE`; content containing seeded risk words becomes `PENDING_REVIEW`.
+- [x] Record product audit decision in `product_audit_log`.
+- [x] Add timeouts for user/file internal clients.
+- [x] If file-service is unavailable, return `502` and do not create product.
+- [x] If user-service says seller is banned, return `403`.
+- [x] If any image URL does not belong to the current uploader, either reject it or document why cross-user image reuse is allowed. Prefer rejection.
+- [x] Preserve audit reason so admin can see why a product is pending.
 
 ### Task 4: Frontend API and Types
 
 **Purpose:** 前端 API 层保持薄而稳定，页面不直接拼 HTTP 请求细节。
 
 **Implementation detail:**
-- [ ] Implement `fileApi.uploadImage(file, type)`.
-- [ ] Implement `productApi.getCategories`, `listProducts`, `getProduct`, `createProduct`, `updateProduct`, `offShelfProduct`, `markSold`.
-- [ ] Define `Product`, `ProductListItem`, `Category`, `ProductStatus`, `ProductCondition`, `ProductFormValue`.
-- [ ] Ensure request errors show `message` from unified response.
-- [ ] Use `PageResult<ProductListItem>` for list responses.
-- [ ] Keep enum display labels in `utils/constants.ts`, not scattered across pages.
-- [ ] Convert price inputs to numbers before API submission.
-- [ ] Keep uploaded image URLs in form state; do not submit raw files with product create.
+- [x] Implement `fileApi.uploadImage(file, type)`.
+- [x] Implement `productApi.getCategories`, `listProducts`, `getProduct`, `createProduct`, `updateProduct`, `offShelfProduct`, `markSold`.
+- [x] Define `Product`, `ProductListItem`, `Category`, `ProductStatus`, `ProductCondition`, `ProductFormValue`.
+- [x] Ensure request errors show `message` from unified response.
+- [x] Use `PageResult<ProductListItem>` for list responses.
+- [x] Keep enum display labels in `utils/constants.ts`, not scattered across pages.
+- [x] Convert price inputs to numbers before API submission.
+- [x] Keep uploaded image URLs in form state; do not submit raw files with product create.
 
 ### Task 5: Product Pages
 
 **Purpose:** 让游客和卖家都能完成核心商品流程。
 
 **Implementation detail:**
-- [ ] Build `Home` and `ProductList` using product list API and search bar.
-- [ ] Build `ProductCard` with cover, title, price, category, condition, seller, status.
-- [ ] Build `ProductDetail` with image gallery, seller info, status, and owner actions.
-- [ ] Build `ProductImageUpload` with max 6 images and per-file upload progress.
-- [ ] Build `ProductForm` shared by publish and edit pages.
-- [ ] Add publish/edit route guards.
-- [ ] Add empty state for no products.
-- [ ] Add skeleton/loading state for list and detail.
-- [ ] Add pagination controls using `page`, `size`, `total`, `pages`.
-- [ ] Show owner actions only when current user is product seller.
-- [ ] Use confirm dialog for off-shelf and mark-sold actions.
-- [ ] Prevent publish submit until title, description, category, condition, price, and at least one image are valid.
+- [x] Build `Home` and `ProductList` using product list API and search bar.
+- [x] Build `ProductCard` with cover, title, price, category, condition, seller, status.
+- [x] Build `ProductDetail` with image gallery, seller info, status, and owner actions.
+- [x] Build `ProductImageUpload` with max 6 images and per-file upload progress.
+- [x] Build `ProductForm` shared by publish and edit pages.
+- [x] Add publish/edit route guards.
+- [x] Add empty state for no products.
+- [x] Add skeleton/loading state for list and detail.
+- [x] Add pagination controls using `page`, `size`, `total`, `pages`.
+- [x] Show owner actions only when current user is product seller.
+- [x] Use confirm dialog for off-shelf and mark-sold actions.
+- [x] Prevent publish submit until title, description, category, condition, price, and at least one image are valid.
 
 ## Verification
 
@@ -175,3 +175,4 @@ Expected: upload validation tests pass.
 git add backend/file-service backend/product-service frontend/src
 git commit -m "feat: add file upload and product marketplace mvp"
 ```
+

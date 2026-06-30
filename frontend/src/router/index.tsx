@@ -5,6 +5,7 @@ import { authStore, useAuthStore } from '@/store/authStore';
 import Home from '@/pages/Home';
 import ProductList from '@/pages/ProductList';
 import ProductDetail from '@/pages/ProductDetail';
+import ProductEdit from '@/pages/ProductEdit';
 import Publish from '@/pages/Publish';
 import Messages from '@/pages/Messages';
 import Favorites from '@/pages/Favorites';
@@ -49,6 +50,7 @@ export const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           { path: 'publish', element: <Publish /> },
+          { path: 'products/:id/edit', element: <ProductEdit /> },
           { path: 'messages', element: <Messages /> },
           { path: 'favorites', element: <Favorites /> },
           { path: 'profile', element: <Profile /> },

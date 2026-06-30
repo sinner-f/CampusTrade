@@ -42,11 +42,14 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
         String path = request.getURI().getPath();
         HttpMethod method = request.getMethod();
 
-        if (HttpMethod.OPTIONS.equals(method) || isPublicRoute(path, method)) {
+        if (HttpMethod.OPTIONS.equals(method)) {
             return chain.filter(exchange);
         }
 
         String authorization = request.getHeaders().getFirst(SecurityConstants.AUTHORIZATION_HEADER);
+        if (isPublicRoute(path, method) && (authorization == null || !authorization.startsWith(SecurityConstants.BEARER_PREFIX))) {
+            return chain.filter(exchange);
+        }
         if (authorization == null || !authorization.startsWith(SecurityConstants.BEARER_PREFIX)) {
             return reject(exchange, HttpStatus.UNAUTHORIZED);
         }
@@ -67,8 +70,8 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
 
         ServerHttpRequest mutatedRequest = request.mutate()
             .headers(headers -> {
-                headers.set(SecurityConstants.USER_ID_HEADER, userId);
-                headers.set(SecurityConstants.USER_ROLE_HEADER, role);
+                headers.set("X-User-Id", userId);
+                headers.set("X-User-Role", role);
                 headers.set(SecurityConstants.INTERNAL_TOKEN_HEADER, internalToken);
             })
             .build();

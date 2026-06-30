@@ -62,9 +62,26 @@ class JwtAuthFilterTest {
         StepVerifier.create(filter.filter(exchange, chain))
             .verifyComplete();
 
-        assertThat(chain.exchange.getRequest().getHeaders().getFirst(SecurityConstants.USER_ID_HEADER)).isEqualTo("7");
-        assertThat(chain.exchange.getRequest().getHeaders().getFirst(SecurityConstants.USER_ROLE_HEADER)).isEqualTo("ADMIN");
+        assertThat(chain.exchange.getRequest().getHeaders().getFirst("X-User-Id")).isEqualTo("7");
+        assertThat(chain.exchange.getRequest().getHeaders().getFirst("X-User-Role")).isEqualTo("ADMIN");
         assertThat(chain.exchange.getRequest().getHeaders().getFirst(SecurityConstants.INTERNAL_TOKEN_HEADER)).isEqualTo("local-internal-secret");
+    }
+
+    @Test
+    void publicProductRouteWithTokenAddsOptionalUserHeaders() {
+        JwtAuthFilter filter = new JwtAuthFilter(SECRET, "local-internal-secret");
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+            MockServerHttpRequest.get("/api/v1/products/88")
+                .header(HttpHeaders.AUTHORIZATION, SecurityConstants.BEARER_PREFIX + token("18", "USER"))
+                .build()
+        );
+        CapturingChain chain = new CapturingChain();
+
+        StepVerifier.create(filter.filter(exchange, chain))
+            .verifyComplete();
+
+        assertThat(chain.exchange.getRequest().getHeaders().getFirst("X-User-Id")).isEqualTo("18");
+        assertThat(chain.exchange.getRequest().getHeaders().getFirst("X-User-Role")).isEqualTo("USER");
     }
 
     private String token(String userId, String role) {
