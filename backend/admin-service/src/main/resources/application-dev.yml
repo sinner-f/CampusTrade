@@ -1,0 +1,14 @@
+server:
+  port: 8109
+
+spring:
+  application:
+    name: admin-service
+
+security:
+  internal-token: ${INTERNAL_TOKEN:local-internal-secret}
+
+logging:
+  level:
+    com.campus.admin: info
+

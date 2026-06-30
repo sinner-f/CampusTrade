@@ -1,0 +1,22 @@
+server:
+  port: 8104
+
+spring:
+  application:
+    name: file-service
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:campus_secondhand}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+file:
+  upload-root: ${UPLOAD_ROOT:../uploads}
+
+security:
+  internal-token: ${INTERNAL_TOKEN:local-internal-secret}
+
+logging:
+  level:
+    com.campus.file: info
+

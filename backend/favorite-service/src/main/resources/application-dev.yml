@@ -1,0 +1,19 @@
+server:
+  port: 8107
+
+spring:
+  application:
+    name: favorite-service
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:campus_secondhand}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+security:
+  internal-token: ${INTERNAL_TOKEN:local-internal-secret}
+
+logging:
+  level:
+    com.campus.favorite: info
+

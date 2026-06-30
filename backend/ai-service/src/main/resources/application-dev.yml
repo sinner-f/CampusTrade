@@ -1,0 +1,19 @@
+server:
+  port: 8105
+
+spring:
+  application:
+    name: ai-service
+
+deepseek:
+  api-key: ${DEEPSEEK_API_KEY:}
+  base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+  fake-mode: ${DEEPSEEK_FAKE_MODE:true}
+
+security:
+  internal-token: ${INTERNAL_TOKEN:local-internal-secret}
+
+logging:
+  level:
+    com.campus.ai: info
+

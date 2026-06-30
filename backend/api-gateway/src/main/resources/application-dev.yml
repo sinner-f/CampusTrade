@@ -1,0 +1,83 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: auth-service
+          uri: ${services.auth.base-url:http://localhost:8101}
+          predicates:
+            - Path=/api/v1/auth/**
+        - id: user-service
+          uri: ${services.user.base-url:http://localhost:8102}
+          predicates:
+            - Path=/api/v1/users/**
+        - id: category-service
+          uri: ${services.product.base-url:http://localhost:8103}
+          predicates:
+            - Path=/api/v1/categories/**
+        - id: product-service
+          uri: ${services.product.base-url:http://localhost:8103}
+          predicates:
+            - Path=/api/v1/products/**
+        - id: file-service
+          uri: ${services.file.base-url:http://localhost:8104}
+          predicates:
+            - Path=/api/v1/files/**
+        - id: ai-service
+          uri: ${services.ai.base-url:http://localhost:8105}
+          predicates:
+            - Path=/api/v1/ai/**
+        - id: message-service
+          uri: ${services.message.base-url:http://localhost:8106}
+          predicates:
+            - Path=/api/v1/conversations/**
+        - id: favorite-service
+          uri: ${services.favorite.base-url:http://localhost:8107}
+          predicates:
+            - Path=/api/v1/favorites/**
+        - id: report-service
+          uri: ${services.report.base-url:http://localhost:8108}
+          predicates:
+            - Path=/api/v1/reports/**
+        - id: admin-service
+          uri: ${services.admin.base-url:http://localhost:8109}
+          predicates:
+            - Path=/api/v1/admin/**
+
+services:
+  auth:
+    base-url: http://localhost:8101
+  user:
+    base-url: http://localhost:8102
+  product:
+    base-url: http://localhost:8103
+  file:
+    base-url: http://localhost:8104
+  ai:
+    base-url: http://localhost:8105
+  message:
+    base-url: http://localhost:8106
+  favorite:
+    base-url: http://localhost:8107
+  report:
+    base-url: http://localhost:8108
+  admin:
+    base-url: http://localhost:8109
+
+security:
+  public-paths:
+    - /api/v1/auth/**
+    - /api/v1/products/**
+    - /api/v1/categories/**
+  internal-token: ${INTERNAL_TOKEN:local-internal-secret}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
