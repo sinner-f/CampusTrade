@@ -12,8 +12,13 @@ spring:
 
 security:
   internal-token: ${INTERNAL_TOKEN:local-internal-secret}
+  jwt-secret: ${JWT_SECRET:local-jwt-secret-local-jwt-secret-local-jwt-secret}
+  jwt-expire-seconds: ${JWT_EXPIRE_SECONDS:86400}
+
+services:
+  user:
+    base-url: ${USER_SERVICE_BASE_URL:http://localhost:8102}
 
 logging:
   level:
     com.campus.auth: info
-
