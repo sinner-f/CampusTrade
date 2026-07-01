@@ -2,7 +2,11 @@ import { User, Package, Heart, Settings, LogOut } from "lucide-react";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import * as favoriteApi from "@/api/favoriteApi";
+import * as messageApi from "@/api/messageApi";
+import * as productApi from "@/api/productApi";
 import { authStore, useAuthStore } from "@/store/authStore";
+import type { ProductListItem } from "@/types/product";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -13,6 +17,10 @@ export default function Profile() {
   const [avatar, setAvatar] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [favoriteTotal, setFavoriteTotal] = useState(0);
+  const [conversationTotal, setConversationTotal] = useState(0);
+  const [onSaleTotal, setOnSaleTotal] = useState(0);
+  const [myProducts, setMyProducts] = useState<ProductListItem[]>([]);
 
   useEffect(() => {
     if (token && !user && !loading) {
@@ -26,6 +34,25 @@ export default function Profile() {
       setContact(user.contact ?? "");
       setAvatar(user.avatar ?? "");
     }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    favoriteApi.getFavorites({ page: 1, size: 1 })
+      .then((response) => setFavoriteTotal(response.data.data.total))
+      .catch(() => setFavoriteTotal(0));
+    messageApi.getConversations({ page: 1, size: 1 })
+      .then((response) => setConversationTotal(response.data.data.total))
+      .catch(() => setConversationTotal(0));
+    productApi.listProducts({ page: 1, size: 4, status: 'ON_SALE', sellerId: user.id })
+      .then((response) => {
+        setOnSaleTotal(response.data.data.total);
+        setMyProducts(response.data.data.records);
+      })
+      .catch(() => {
+        setOnSaleTotal(0);
+        setMyProducts([]);
+      });
   }, [user]);
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
@@ -142,10 +169,10 @@ export default function Profile() {
       {/* Quick Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {[
-          { label: '在售商品', value: '0', icon: <Package className="w-5 h-5" /> },
+          { label: '在售商品', value: String(onSaleTotal), icon: <Package className="w-5 h-5" /> },
           { label: '已售出', value: '0', icon: <Package className="w-5 h-5" /> },
-          { label: '我的收藏', value: '0', icon: <Heart className="w-5 h-5" /> },
-          { label: '收到消息', value: '0', icon: <Package className="w-5 h-5" /> },
+          { label: '我的收藏', value: String(favoriteTotal), icon: <Heart className="w-5 h-5" /> },
+          { label: '私信会话', value: String(conversationTotal), icon: <Package className="w-5 h-5" /> },
         ].map((stat) => (
           <div key={stat.label} className="bg-surface-container-lowest rounded-xl border border-hairline p-5 flex flex-col gap-2 shadow-soft">
             <div className="text-muted">{stat.icon}</div>
@@ -153,6 +180,32 @@ export default function Profile() {
             <p className="font-body-sm text-[14px] text-on-surface-variant">{stat.label}</p>
           </div>
         ))}
+      </div>
+
+      <div className="bg-surface-container-lowest rounded-xl border border-hairline shadow-soft p-6 mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-display-md text-[18px] text-on-surface font-semibold">我的发布</h2>
+          <Link to="/publish" className="text-primary text-[14px] font-label-md hover:underline">发布新商品</Link>
+        </div>
+        {myProducts.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {myProducts.map((product) => (
+              <Link key={product.id} to={`/products/${product.id}`} className="flex items-center gap-3 p-3 rounded-lg border border-hairline hover:bg-surface-soft transition-colors">
+                {product.coverImage ? (
+                  <img src={product.coverImage} alt={product.title} className="w-14 h-14 rounded-lg object-cover" />
+                ) : (
+                  <div className="w-14 h-14 rounded-lg bg-surface-container flex items-center justify-center text-muted">图</div>
+                )}
+                <div className="min-w-0">
+                  <p className="font-label-md text-[14px] text-on-surface truncate">{product.title}</p>
+                  <p className="font-price-display text-[16px] text-primary mt-1">¥{Number(product.price).toLocaleString()}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="py-8 text-center text-on-surface-variant bg-surface-soft rounded-lg">暂无在售商品</div>
+        )}
       </div>
 
       {/* Quick Actions */}

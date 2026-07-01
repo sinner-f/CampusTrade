@@ -7,7 +7,7 @@ export function getFavorites(params?: PageQuery) {
 }
 
 export function addFavorite(productId: number) {
-  return request.post<ApiResponse<null>>('/favorites', { productId });
+  return request.post<ApiResponse<null>>(`/favorites/${productId}`);
 }
 
 export function removeFavorite(productId: number) {

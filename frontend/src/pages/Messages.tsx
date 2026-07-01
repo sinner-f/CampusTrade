@@ -1,222 +1,279 @@
-import { Search, MoreVertical, Image as ImageIcon, Smile, MapPin, CheckCircle2 } from "lucide-react";
+import { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, MessageCircle, RefreshCw, Search, Send } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import * as messageApi from '@/api/messageApi';
+import { useAuthStore } from '@/store/authStore';
+import type { Conversation, MessageRecord } from '@/types/message';
+
+const CONVERSATION_PAGE = { page: 1, size: 50 };
+const MESSAGE_PAGE = { page: 1, size: 100 };
 
 export default function Messages() {
-  const conversations = [
-    {
-      id: "1",
-      name: "李明轩",
-      time: "10:42 AM",
-      lastMessage: "好的，下午三点在图书馆南门见。",
-      productTitle: "关于: 几乎全新的微积分教材",
-      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuA-xFcuCl6i3RtIEkrb25G8VviUigXA1cyMnZARZ82pR98Qs-O0My-cS3Xrbp7xydmECsEQ1Y_RavvWmYoPUkQaSo5EXlUjpd8s7cl7iOFOi191rZ-gYLJUtqYnNHAtuAYSU9csNXFAL1rwHGrklRSXdPC_zn53riaZUIVD062w9MSjMMALW6HoLA_hRbk6PHvSLvEQzD-sq64Mq9I4gD886vXoxyVMprjAo_d6aG3deUpft0J2hTDaoWYLn2WBLoR4YL68kUfhiYA",
-      unread: 0,
-      active: true,
-    },
-    {
-      id: "2",
-      name: "王语嫣",
-      time: "昨天",
-      lastMessage: "这辆自行车还能再便宜点吗？",
-      productTitle: "关于: 九成新捷安特山地车",
-      avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuBTH4nSZ_mfqQyulg-Fsjb3H5vzzx9HS5ruYOc7v5feuaeCETrL_AwwRml7HHUovG3dCBY34HSGC1MeVKR12h5qTwoQcX-J6Rm5hDrWACEYtXhxjJfnCM_wOtYL1BGHiz_Tf2XgZZnSnDl490HM-KFnVLV3svZaPSmM-RB8C_pp2s2vvGpI8tBWVN-osLbGL4c8mYDwY_vDlsKTRH6DmGBaVlaenmdAHFLQaV4BwsgqZArko4VFE-Ht__ns0lzhn-elvwjUio7Hlfo",
-      unread: 2,
-      active: false,
-    },
-    {
-      id: "3",
-      name: "张伟",
-      time: "周二",
-      lastMessage: "东西我已经收到了，谢谢！",
-      productTitle: "关于: 索尼降噪耳机",
-      avatar: null,
-      fallback: "耳",
-      unread: 0,
-      active: false,
-    },
-  ];
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useAuthStore();
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [messages, setMessages] = useState<MessageRecord[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(() => Number(searchParams.get('conversationId')) || null);
+  const [keyword, setKeyword] = useState('');
+  const [draft, setDraft] = useState('');
+  const [loadingConversations, setLoadingConversations] = useState(true);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+
+  const selectedConversation = conversations.find((conversation) => conversation.id === selectedId) ?? conversations[0];
+  const visibleConversations = useMemo(() => {
+    const text = keyword.trim();
+    if (!text) return conversations;
+    return conversations.filter((conversation) => {
+      const otherName = conversation.otherParty?.nickname ?? '';
+      return otherName.includes(text) || (conversation.productTitle ?? '').includes(text) || (conversation.lastMessage ?? '').includes(text);
+    });
+  }, [conversations, keyword]);
+
+  useEffect(() => {
+    loadConversations();
+  }, []);
+
+  useEffect(() => {
+    if (!selectedConversation) return;
+    setSelectedId(selectedConversation.id);
+    setSearchParams({ conversationId: String(selectedConversation.id) }, { replace: true });
+    loadMessages(selectedConversation.id);
+    messageApi.markConversationRead(selectedConversation.id)
+      .then(() => loadConversations(false))
+      .catch(() => undefined);
+  }, [selectedConversation?.id]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      loadConversations(false);
+      if (selectedId) {
+        loadMessages(selectedId, false);
+      }
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [selectedId]);
+
+  async function loadConversations(showLoading = true) {
+    if (showLoading) setLoadingConversations(true);
+    try {
+      const response = await messageApi.getConversations(CONVERSATION_PAGE);
+      const records = response.data.data.records;
+      setConversations(records);
+      if (!selectedId && records.length > 0) {
+        setSelectedId(records[0].id);
+      }
+    } finally {
+      if (showLoading) setLoadingConversations(false);
+    }
+  }
+
+  async function loadMessages(conversationId: number, showLoading = true) {
+    if (showLoading) setLoadingMessages(true);
+    try {
+      const response = await messageApi.getMessages(conversationId, MESSAGE_PAGE);
+      setMessages([...response.data.data.records].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()));
+    } finally {
+      if (showLoading) setLoadingMessages(false);
+    }
+  }
+
+  async function send() {
+    if (!selectedConversation || !draft.trim()) return;
+    setSending(true);
+    setError('');
+    try {
+      await messageApi.sendMessage(selectedConversation.id, { content: draft.trim() });
+      setDraft('');
+      await loadMessages(selectedConversation.id);
+      await loadConversations();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '发送失败');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function selectConversation(conversation: Conversation) {
+    setSelectedId(conversation.id);
+    setSearchParams({ conversationId: String(conversation.id) });
+  }
 
   return (
     <div className="flex h-[calc(100vh-160px)] gap-6 w-full max-w-[1200px] mx-auto">
-      {/* Conversation List */}
       <aside className="w-1/3 min-w-[300px] bg-surface-container-lowest rounded-xl border border-hairline flex flex-col shadow-soft overflow-hidden">
         <div className="p-4 border-b border-hairline bg-surface-soft shrink-0">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-outline w-4 h-4" />
             <input
-              type="text"
-              placeholder="搜索联系人或聊天记录"
+              value={keyword}
+              onChange={(event) => setKeyword(event.target.value)}
+              placeholder="搜索联系人或商品"
               className="w-full bg-surface-container-lowest border border-outline-variant rounded-full pl-10 pr-4 py-2 text-[14px] font-body-sm focus:outline-none focus:border-primary transition-colors"
             />
           </div>
         </div>
-        
+
         <div className="overflow-y-auto custom-scrollbar flex-1 bg-surface-container-lowest">
-          {conversations.map((chat) => (
-            <div
-              key={chat.id}
-              className={`p-4 border-b border-hairline cursor-pointer flex items-start gap-3 transition-colors ${
-                chat.active ? "bg-surface-container-low" : "hover:bg-surface-soft"
-              }`}
-            >
-              <div className="relative shrink-0 w-12 h-12">
-                {chat.avatar ? (
-                  <img
-                    src={chat.avatar}
-                    alt={chat.name}
-                    className="w-12 h-12 rounded-lg object-cover border border-hairline"
-                  />
-                ) : (
-                  <div className="w-12 h-12 rounded-lg bg-surface-dim flex items-center justify-center text-on-surface-variant font-display-md">
-                    {chat.fallback}
-                  </div>
-                )}
-                {chat.active && (
-                  <span className="absolute -bottom-1 -right-1 w-4 h-4 bg-success-green border-2 border-surface-container-lowest rounded-full"></span>
-                )}
-                {chat.unread > 0 && (
-                  <div className="absolute -top-2 -right-2 bg-error text-on-error font-label-sm text-[10px] w-5 h-5 flex items-center justify-center rounded-full border-2 border-surface-container-lowest">
-                    {chat.unread}
-                  </div>
-                )}
-              </div>
-              
-              <div className="flex-1 min-w-0">
-                <div className="flex justify-between items-center mb-1">
-                  <span className="font-label-md text-[14px] text-on-surface truncate">
-                    {chat.name}
-                  </span>
-                  <span className="text-label-sm text-[12px] text-outline">
-                    {chat.time}
-                  </span>
-                </div>
-                <p className={`text-[14px] truncate ${chat.unread > 0 ? "font-semibold text-on-surface" : "text-on-surface-variant"}`}>
-                  {chat.lastMessage}
-                </p>
-                <p className={`text-[12px] mt-1 truncate ${chat.active ? "text-primary" : "text-outline"}`}>
-                  {chat.productTitle}
-                </p>
-              </div>
+          {loadingConversations ? (
+            <div className="p-4 space-y-3">
+              {Array.from({ length: 4 }).map((_, index) => <div key={index} className="h-16 rounded-lg bg-surface-container animate-pulse" />)}
             </div>
-          ))}
+          ) : visibleConversations.length > 0 ? (
+            visibleConversations.map((conversation) => {
+              const active = conversation.id === selectedConversation?.id;
+              const unread = conversation.unreadCount ?? 0;
+              const name = conversation.otherParty?.nickname ?? '校园同学';
+              return (
+                <button
+                  type="button"
+                  key={conversation.id}
+                  onClick={() => selectConversation(conversation)}
+                  className={`w-full text-left p-4 border-b border-hairline flex items-start gap-3 transition-colors ${
+                    active ? 'bg-surface-container-low' : 'hover:bg-surface-soft'
+                  }`}
+                >
+                  <div className="relative shrink-0 w-12 h-12">
+                    {conversation.otherParty?.avatar ? (
+                      <img src={conversation.otherParty.avatar} alt={name} className="w-12 h-12 rounded-lg object-cover border border-hairline" />
+                    ) : (
+                      <div className="w-12 h-12 rounded-lg bg-surface-dim flex items-center justify-center text-on-surface-variant font-display-md">
+                        {name.slice(0, 1)}
+                      </div>
+                    )}
+                    {unread > 0 && (
+                      <div className="absolute -top-2 -right-2 bg-error text-on-error font-label-sm text-[10px] min-w-5 h-5 px-1 flex items-center justify-center rounded-full border-2 border-surface-container-lowest">
+                        {unread}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex justify-between items-center mb-1 gap-2">
+                      <span className="font-label-md text-[14px] text-on-surface truncate">{name}</span>
+                      <span className="text-label-sm text-[12px] text-outline whitespace-nowrap">
+                        {conversation.lastMessageAt ? new Date(conversation.lastMessageAt).toLocaleString() : ''}
+                      </span>
+                    </div>
+                    <p className={`text-[14px] truncate ${unread > 0 ? 'font-semibold text-on-surface' : 'text-on-surface-variant'}`}>
+                      {conversation.lastMessage || '还没有消息'}
+                    </p>
+                    <p className={`text-[12px] mt-1 truncate ${active ? 'text-primary' : 'text-outline'}`}>
+                      关于：{conversation.productTitle ?? `商品 ${conversation.productId}`}
+                    </p>
+                  </div>
+                </button>
+              );
+            })
+          ) : (
+            <div className="px-6 py-16 text-center text-on-surface-variant">
+              <MessageCircle className="w-10 h-10 mx-auto mb-3 text-muted" />
+              暂无会话
+            </div>
+          )}
         </div>
       </aside>
 
-      {/* Chat Window */}
       <section className="flex-1 bg-surface-container-lowest rounded-xl border border-hairline flex flex-col shadow-soft relative overflow-hidden">
-        {/* Chat Header */}
-        <div className="p-4 border-b border-hairline flex items-center justify-between bg-surface-soft shrink-0">
-          <div className="flex items-center gap-3">
-            <span className="font-display-md text-[20px] text-on-surface">李明轩</span>
-            <span className="bg-surface-dim text-on-surface-variant font-label-sm text-[12px] px-2 py-0.5 rounded-full flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              已认证学生
-            </span>
-          </div>
-          <button className="text-outline hover:text-primary transition-colors">
-            <MoreVertical className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Product Info Banner */}
-        <div className="p-3 bg-surface-bright border-b border-hairline flex items-center gap-4 shrink-0 hover:bg-surface-container-low transition-colors cursor-pointer">
-          <img
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuA-xFcuCl6i3RtIEkrb25G8VviUigXA1cyMnZARZ82pR98Qs-O0My-cS3Xrbp7xydmECsEQ1Y_RavvWmYoPUkQaSo5EXlUjpd8s7cl7iOFOi191rZ-gYLJUtqYnNHAtuAYSU9csNXFAL1rwHGrklRSXdPC_zn53riaZUIVD062w9MSjMMALW6HoLA_hRbk6PHvSLvEQzD-sq64Mq9I4gD886vXoxyVMprjAo_d6aG3deUpft0J2hTDaoWYLn2WBLoR4YL68kUfhiYA"
-            alt="Product"
-            className="w-14 h-14 rounded-lg object-cover border border-hairline"
-          />
-          <div className="flex-1">
-            <h3 className="font-label-md text-[14px] text-on-surface">几乎全新的微积分教材</h3>
-            <p className="font-price-display text-[16px] text-primary">¥ 35.00</p>
-          </div>
-          <button className="bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-sm text-[12px] px-3 py-1.5 rounded-full hover:bg-surface-container-low transition-colors">
-            查看详情
-          </button>
-        </div>
-
-        {/* Message Area */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar bg-surface-container-lowest">
-          <div className="text-center">
-            <span className="text-[12px] font-semibold text-outline bg-surface-container px-3 py-1 rounded-full">今天 09:30 AM</span>
-          </div>
-          
-          {/* Message (Other) */}
-          <div className="flex items-end gap-2">
-            <img
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvHRkpK30_lKVB3YGqH7D1SWDnY4ijg-DHkllFTVurxEBDwAKFk_coQKANyuGmd7cG9lOd9wkZW9cUnMHilhWiR1Ars8tRqbBu7kSTnyRoC_H8TKn4ZGYWXBbDXcqQ2m0acvCdPTWBbO7qWm_3wMDVB_DYbpLFcK4fMHyj1YADpd5lbEPbbof_40pJ30fqlE1KUqhf8dPDbZ9ja3zRYMP-DFF67mf3tfrORqZdg7UkhMdLlf-DRVnzKSUHEWtB-g0iOkFKxYFbiRc"
-              alt="Avatar"
-              className="w-8 h-8 rounded-full object-cover shrink-0"
-            />
-            <div className="bg-surface-container-low text-on-surface font-body-md text-[16px] px-4 py-3 rounded-2xl rounded-bl-sm max-w-[70%]">
-              你好！请问这本微积分教材还在吗？我这学期刚好需要。
+        {selectedConversation ? (
+          <>
+            <div className="p-4 border-b border-hairline flex items-center justify-between bg-surface-soft shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="font-display-md text-[20px] text-on-surface truncate">{selectedConversation.otherParty?.nickname ?? '校园同学'}</span>
+                <span className="bg-surface-dim text-on-surface-variant font-label-sm text-[12px] px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  会话中
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  loadConversations();
+                  loadMessages(selectedConversation.id);
+                }}
+                className="text-outline hover:text-primary transition-colors"
+                aria-label="刷新"
+                title="刷新"
+              >
+                <RefreshCw className="w-5 h-5" />
+              </button>
             </div>
-          </div>
 
-          {/* Message (Self) */}
-          <div className="flex items-end justify-end gap-2">
-            <div className="bg-primary text-on-primary font-body-md text-[16px] px-4 py-3 rounded-2xl rounded-br-sm max-w-[70%] shadow-sm">
-              你好！还在的，书基本是全新的，没做过笔记。
+            <Link to={`/products/${selectedConversation.productId}`} className="p-3 bg-surface-bright border-b border-hairline flex items-center gap-4 shrink-0 hover:bg-surface-container-low transition-colors">
+              {selectedConversation.productImage ? (
+                <img src={selectedConversation.productImage} alt={selectedConversation.productTitle} className="w-14 h-14 rounded-lg object-cover border border-hairline" />
+              ) : (
+                <div className="w-14 h-14 rounded-lg bg-surface-container flex items-center justify-center text-muted">图</div>
+              )}
+              <div className="flex-1 min-w-0">
+                <h3 className="font-label-md text-[14px] text-on-surface truncate">{selectedConversation.productTitle ?? `商品 ${selectedConversation.productId}`}</h3>
+                {selectedConversation.productPrice !== undefined && <p className="font-price-display text-[16px] text-primary">¥ {Number(selectedConversation.productPrice).toLocaleString()}</p>}
+              </div>
+              <span className="bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-sm text-[12px] px-3 py-1.5 rounded-full">查看详情</span>
+            </Link>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar bg-surface-container-lowest">
+              {loadingMessages ? (
+                <div className="space-y-3">
+                  {Array.from({ length: 5 }).map((_, index) => <div key={index} className="h-12 rounded-xl bg-surface-container animate-pulse" />)}
+                </div>
+              ) : messages.length > 0 ? (
+                messages.map((message) => {
+                  const mine = message.senderId === user?.id;
+                  return (
+                    <div key={message.id} className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`font-body-md text-[15px] px-4 py-3 max-w-[70%] break-words ${
+                        mine
+                          ? 'bg-primary text-on-primary rounded-2xl rounded-br-sm shadow-sm'
+                          : 'bg-surface-container-low text-on-surface rounded-2xl rounded-bl-sm'
+                      }`}>
+                        {message.content}
+                        <div className={`text-[11px] mt-1 ${mine ? 'text-on-primary/70' : 'text-outline'}`}>
+                          {new Date(message.createdAt).toLocaleString()}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="h-full flex items-center justify-center text-on-surface-variant">还没有消息，先打个招呼吧</div>
+              )}
             </div>
-          </div>
 
-          {/* Message (Other) */}
-          <div className="flex items-end gap-2">
-            <img
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvHRkpK30_lKVB3YGqH7D1SWDnY4ijg-DHkllFTVurxEBDwAKFk_coQKANyuGmd7cG9lOd9wkZW9cUnMHilhWiR1Ars8tRqbBu7kSTnyRoC_H8TKn4ZGYWXBbDXcqQ2m0acvCdPTWBbO7qWm_3wMDVB_DYbpLFcK4fMHyj1YADpd5lbEPbbof_40pJ30fqlE1KUqhf8dPDbZ9ja3zRYMP-DFF67mf3tfrORqZdg7UkhMdLlf-DRVnzKSUHEWtB-g0iOkFKxYFbiRc"
-              alt="Avatar"
-              className="w-8 h-8 rounded-full object-cover shrink-0"
-            />
-            <div className="bg-surface-container-low text-on-surface font-body-md text-[16px] px-4 py-3 rounded-2xl rounded-bl-sm max-w-[70%]">
-              太好了。我能在学校里当面交易吗？这样比较方便。
+            <div className="p-4 bg-surface-soft border-t border-hairline shrink-0">
+              {error && <p className="mb-2 text-error text-[14px]">{error}</p>}
+              <div className="flex items-end gap-3">
+                <textarea
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.shiftKey) {
+                      event.preventDefault();
+                      send();
+                    }
+                  }}
+                  maxLength={500}
+                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-3 text-[16px] focus:outline-none focus:border-primary transition-colors resize-none h-12 custom-scrollbar"
+                  placeholder="输入消息..."
+                />
+                <button
+                  type="button"
+                  disabled={sending || !draft.trim()}
+                  onClick={send}
+                  className="bg-primary text-on-primary font-label-md text-[14px] px-5 py-3 rounded-full hover:opacity-90 transition-opacity flex items-center gap-2 justify-center shrink-0 disabled:opacity-50"
+                >
+                  <Send className="w-4 h-4" /> {sending ? '发送中' : '发送'}
+                </button>
+              </div>
             </div>
+          </>
+        ) : (
+          <div className="h-full flex flex-col items-center justify-center text-on-surface-variant">
+            <MessageCircle className="w-12 h-12 mb-4 text-muted" />
+            暂无私信会话
           </div>
-
-          {/* Message (Self) */}
-          <div className="flex items-end justify-end gap-2">
-            <div className="bg-primary text-on-primary font-body-md text-[16px] px-4 py-3 rounded-2xl rounded-br-sm max-w-[70%] shadow-sm">
-              当然可以。今天下午你有空吗？
-            </div>
-          </div>
-
-          <div className="text-center">
-            <span className="text-[12px] font-semibold text-outline bg-surface-container px-3 py-1 rounded-full">10:42 AM</span>
-          </div>
-
-          {/* Message (Other) */}
-          <div className="flex items-end gap-2">
-            <img
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvHRkpK30_lKVB3YGqH7D1SWDnY4ijg-DHkllFTVurxEBDwAKFk_coQKANyuGmd7cG9lOd9wkZW9cUnMHilhWiR1Ars8tRqbBu7kSTnyRoC_H8TKn4ZGYWXBbDXcqQ2m0acvCdPTWBbO7qWm_3wMDVB_DYbpLFcK4fMHyj1YADpd5lbEPbbof_40pJ30fqlE1KUqhf8dPDbZ9ja3zRYMP-DFF67mf3tfrORqZdg7UkhMdLlf-DRVnzKSUHEWtB-g0iOkFKxYFbiRc"
-              alt="Avatar"
-              className="w-8 h-8 rounded-full object-cover shrink-0"
-            />
-            <div className="bg-surface-container-low text-on-surface font-body-md text-[16px] px-4 py-3 rounded-2xl rounded-bl-sm max-w-[70%]">
-              好的，下午三点在图书馆南门见。
-            </div>
-          </div>
-        </div>
-
-        {/* Input Area */}
-        <div className="p-4 bg-surface-soft border-t border-hairline shrink-0">
-          <div className="flex items-center gap-2 mb-2">
-            <button className="text-outline hover:text-primary transition-colors p-2 rounded-full hover:bg-surface-container-low">
-              <ImageIcon className="w-5 h-5" />
-            </button>
-            <button className="text-outline hover:text-primary transition-colors p-2 rounded-full hover:bg-surface-container-low">
-              <Smile className="w-5 h-5" />
-            </button>
-            <button className="text-outline hover:text-primary transition-colors p-2 rounded-full hover:bg-surface-container-low">
-              <MapPin className="w-5 h-5" />
-            </button>
-          </div>
-          <div className="flex items-end gap-3">
-            <textarea
-              className="w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-3 text-[16px] focus:outline-none focus:border-primary transition-colors resize-none h-12 custom-scrollbar"
-              placeholder="输入消息..."
-            ></textarea>
-            <button className="bg-primary text-on-primary font-label-md text-[14px] px-6 py-3 rounded-full hover:opacity-90 transition-opacity flex items-center justify-center shrink-0">
-              发送
-            </button>
-          </div>
-        </div>
+        )}
       </section>
     </div>
   );

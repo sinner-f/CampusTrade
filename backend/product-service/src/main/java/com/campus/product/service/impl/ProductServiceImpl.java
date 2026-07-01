@@ -83,6 +83,9 @@ public class ProductServiceImpl implements ProductService {
         } else {
             wrapper.eq(Product::getStatus, "ON_SALE");
         }
+        if (request.getSellerId() != null) {
+            wrapper.eq(Product::getSellerId, request.getSellerId());
+        }
         if (StringUtils.hasText(request.getKeyword())) {
             wrapper.and(w -> w.like(Product::getTitle, request.getKeyword())
                 .or()

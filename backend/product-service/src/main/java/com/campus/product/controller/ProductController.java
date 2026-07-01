@@ -40,6 +40,7 @@ public class ProductController {
         @RequestParam(required = false) BigDecimal maxPrice,
         @RequestParam(required = false) String sort,
         @RequestParam(required = false) String status,
+        @RequestParam(required = false) Long sellerId,
         @RequestHeader(value = "X-User-Id", required = false) Long userId,
         @RequestHeader(value = "X-User-Role", required = false) String role
     ) {
@@ -52,6 +53,7 @@ public class ProductController {
         request.setMaxPrice(maxPrice);
         request.setSort(sort);
         request.setStatus(status);
+        request.setSellerId(sellerId);
         return Result.success(productService.list(request, userId, role));
     }
 

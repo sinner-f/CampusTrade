@@ -1,25 +1,64 @@
 import { Heart } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import type { MouseEvent } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import * as favoriteApi from '@/api/favoriteApi';
+import { useAuthStore } from '@/store/authStore';
 import type { ProductListItem } from '@/types/product';
 import { CONDITION_LABELS, STATUS_LABELS } from '@/utils/constants';
 
 interface ProductCardProps {
   key?: string | number;
   product: ProductListItem;
+  initialFavorited?: boolean;
+  onFavoriteChange?: (favorited: boolean) => void;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, initialFavorited = false, onFavoriteChange }: ProductCardProps) {
+  const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const [favoriteLoading, setFavoriteLoading] = useState(false);
+  const [favorited, setFavorited] = useState(initialFavorited);
+
+  useEffect(() => {
+    setFavorited(initialFavorited);
+  }, [initialFavorited, product.id]);
+
+  async function handleFavorite(event: MouseEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    setFavoriteLoading(true);
+    try {
+      if (favorited) {
+        await favoriteApi.removeFavorite(product.id);
+        setFavorited(false);
+        onFavoriteChange?.(false);
+      } else {
+        await favoriteApi.addFavorite(product.id);
+        setFavorited(true);
+        onFavoriteChange?.(true);
+      }
+    } finally {
+      setFavoriteLoading(false);
+    }
+  }
+
   return (
     <Link to={`/products/${product.id}`} className="block h-full">
       <article className="bg-surface-container-lowest rounded-xl overflow-hidden border border-hairline hover:shadow-soft transition-shadow duration-300 group cursor-pointer flex flex-col h-full relative">
         <button
           type="button"
-          className="absolute top-3 right-3 z-10 w-8 h-8 bg-surface-container-lowest/80 backdrop-blur-sm rounded-full hidden group-hover:flex items-center justify-center text-on-surface-variant hover:text-error transition-colors shadow-sm"
-          onClick={(event) => event.preventDefault()}
-          aria-label="收藏商品"
-          title="收藏商品"
+          disabled={favoriteLoading}
+          className="absolute top-3 right-3 z-10 w-8 h-8 bg-surface-container-lowest/80 backdrop-blur-sm rounded-full hidden group-hover:flex items-center justify-center text-on-surface-variant hover:text-error transition-colors shadow-sm disabled:opacity-60"
+          onClick={handleFavorite}
+          aria-label={favorited ? '取消收藏' : '收藏商品'}
+          title={favorited ? '取消收藏' : '收藏商品'}
         >
-          <Heart className="w-[18px] h-[18px]" />
+          <Heart className={`w-[18px] h-[18px] ${favorited ? 'fill-error text-error' : ''}`} />
         </button>
         <div className="relative w-full aspect-[4/3] bg-surface-container">
           {product.coverImage ? (

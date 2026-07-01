@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronRight, Eye, MessageCircle, Pencil, Tag, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, Eye, Heart, MessageCircle, Pencil, Tag, Trash2 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import * as favoriteApi from '@/api/favoriteApi';
+import * as messageApi from '@/api/messageApi';
 import * as productApi from '@/api/productApi';
 import { useAuthStore } from '@/store/authStore';
 import type { Product } from '@/types/product';
@@ -14,6 +16,9 @@ export default function ProductDetail() {
   const [activeImage, setActiveImage] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [favoriteLoading, setFavoriteLoading] = useState(false);
+  const [contactLoading, setContactLoading] = useState(false);
 
   const productId = Number(id);
   const isOwner = Boolean(user && product && user.id === product.sellerId);
@@ -31,6 +36,16 @@ export default function ProductDetail() {
       .finally(() => setLoading(false));
   }, [productId]);
 
+  useEffect(() => {
+    if (!productId || !user) {
+      setIsFavorite(false);
+      return;
+    }
+    favoriteApi.checkIsFavorite(productId)
+      .then((response) => setIsFavorite(response.data.data.isFavorite))
+      .catch(() => setIsFavorite(false));
+  }, [productId, user]);
+
   const images = useMemo(() => product?.images ?? [], [product]);
 
   async function handleOffShelf() {
@@ -44,6 +59,41 @@ export default function ProductDetail() {
     await productApi.markSold(product.id);
     const response = await productApi.getProduct(product.id);
     setProduct(response.data.data);
+  }
+
+  async function handleFavorite() {
+    if (!product) return;
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    setFavoriteLoading(true);
+    try {
+      if (isFavorite) {
+        await favoriteApi.removeFavorite(product.id);
+        setIsFavorite(false);
+      } else {
+        await favoriteApi.addFavorite(product.id);
+        setIsFavorite(true);
+      }
+    } finally {
+      setFavoriteLoading(false);
+    }
+  }
+
+  async function handleContactSeller() {
+    if (!product) return;
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    setContactLoading(true);
+    try {
+      const response = await messageApi.createConversation(product.id, product.sellerId);
+      navigate(`/messages?conversationId=${response.data.data.id}`);
+    } finally {
+      setContactLoading(false);
+    }
   }
 
   if (loading) {
@@ -125,9 +175,24 @@ export default function ProductDetail() {
                 </button>
               </div>
             ) : (
-              <Link to="/messages" className="mt-auto bg-primary text-on-primary font-label-md text-[14px] py-3 rounded-full flex items-center justify-center gap-2 hover:bg-surface-tint shadow-md">
-                <MessageCircle className="w-5 h-5" /> 联系卖家
-              </Link>
+              <div className="mt-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={favoriteLoading}
+                  onClick={handleFavorite}
+                  className="border border-hairline text-on-surface-variant font-label-md text-[14px] py-3 rounded-full flex items-center justify-center gap-2 hover:border-error hover:text-error disabled:opacity-60"
+                >
+                  <Heart className={`w-5 h-5 ${isFavorite ? 'fill-error text-error' : ''}`} /> {isFavorite ? '已收藏' : '收藏'}
+                </button>
+                <button
+                  type="button"
+                  disabled={contactLoading}
+                  onClick={handleContactSeller}
+                  className="bg-primary text-on-primary font-label-md text-[14px] py-3 rounded-full flex items-center justify-center gap-2 hover:bg-surface-tint shadow-md disabled:opacity-60"
+                >
+                  <MessageCircle className="w-5 h-5" /> {contactLoading ? '进入中...' : '联系卖家'}
+                </button>
+              </div>
             )}
           </div>
         </div>

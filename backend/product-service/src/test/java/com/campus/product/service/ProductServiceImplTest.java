@@ -6,6 +6,7 @@ import com.campus.product.client.UserClient;
 import com.campus.product.dto.FileInfoResponse;
 import com.campus.product.dto.ProductCreateRequest;
 import com.campus.product.dto.ProductCreateResponse;
+import com.campus.product.dto.ProductQueryRequest;
 import com.campus.product.dto.ProductUpdateRequest;
 import com.campus.product.dto.UserInternalResponse;
 import com.campus.product.entity.Product;
@@ -16,9 +17,14 @@ import com.campus.product.mapper.ProductImageMapper;
 import com.campus.product.mapper.ProductMapper;
 import com.campus.product.service.impl.LocalAuditAdapter;
 import com.campus.product.service.impl.ProductServiceImpl;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.mockito.ArgumentCaptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,6 +36,23 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ProductServiceImplTest {
+    @Test
+    void listFiltersBySellerIdWhenProvided() {
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Product.class);
+        ProductMapper productMapper = mock(ProductMapper.class);
+        when(productMapper.selectPage(any(), any())).thenReturn(Page.of(1, 10));
+        ProductService service = service(productMapper, mock(ProductImageMapper.class), mock(ProductAuditLogMapper.class),
+            categoryMapper(true), userClient("NORMAL"), mock(FileClient.class));
+        ProductQueryRequest request = new ProductQueryRequest();
+        request.setSellerId(18L);
+
+        service.list(request, null, null);
+
+        ArgumentCaptor<Wrapper<Product>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(productMapper).selectPage(any(), wrapperCaptor.capture());
+        assertThat(wrapperCaptor.getValue().getSqlSegment()).contains("seller_id");
+    }
+
     @Test
     void createRejectsBannedSeller() {
         UserClient userClient = mock(UserClient.class);

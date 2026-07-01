@@ -11,6 +11,7 @@ public class ProductQueryRequest {
     private BigDecimal maxPrice;
     private String sort = "NEWEST";
     private String status;
+    private Long sellerId;
 
     public long getPage() { return page; }
     public void setPage(long page) { this.page = page; }
@@ -28,4 +29,6 @@ public class ProductQueryRequest {
     public void setSort(String sort) { this.sort = sort; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public Long getSellerId() { return sellerId; }
+    public void setSellerId(Long sellerId) { this.sellerId = sellerId; }
 }

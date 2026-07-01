@@ -89,4 +89,5 @@ export interface ProductQuery {
   maxPrice?: number;
   sort?: ProductSort;
   status?: ProductStatus;
+  sellerId?: number;
 }
