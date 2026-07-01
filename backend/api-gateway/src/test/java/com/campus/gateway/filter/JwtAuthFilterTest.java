@@ -84,6 +84,32 @@ class JwtAuthFilterTest {
         assertThat(chain.exchange.getRequest().getHeaders().getFirst("X-User-Role")).isEqualTo("USER");
     }
 
+    @Test
+    void generateDescriptionWithoutTokenReturnsUnauthorized() {
+        JwtAuthFilter filter = new JwtAuthFilter(SECRET, "local-internal-secret");
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+            MockServerHttpRequest.post("/api/v1/ai/generate-description").build()
+        );
+
+        StepVerifier.create(filter.filter(exchange, passThroughChain()))
+            .verifyComplete();
+
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void auditContentWithoutTokenStaysProtected() {
+        JwtAuthFilter filter = new JwtAuthFilter(SECRET, "local-internal-secret");
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+            MockServerHttpRequest.post("/api/v1/ai/audit-content").build()
+        );
+
+        StepVerifier.create(filter.filter(exchange, passThroughChain()))
+            .verifyComplete();
+
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
     private String token(String userId, String role) {
         SecretKey key = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
         Instant now = Instant.now();

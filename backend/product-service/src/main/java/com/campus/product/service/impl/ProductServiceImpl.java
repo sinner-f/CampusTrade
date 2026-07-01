@@ -50,7 +50,7 @@ public class ProductServiceImpl implements ProductService {
     private final ProductCategoryMapper productCategoryMapper;
     private final UserClient userClient;
     private final FileClient fileClient;
-    private final LocalAuditAdapter auditAdapter;
+    private final AiAuditAdapter auditAdapter;
 
     public ProductServiceImpl(ProductMapper productMapper,
                               ProductImageMapper productImageMapper,
@@ -58,7 +58,7 @@ public class ProductServiceImpl implements ProductService {
                               ProductCategoryMapper productCategoryMapper,
                               UserClient userClient,
                               FileClient fileClient,
-                              LocalAuditAdapter auditAdapter) {
+                              AiAuditAdapter auditAdapter) {
         this.productMapper = productMapper;
         this.productImageMapper = productImageMapper;
         this.productAuditLogMapper = productAuditLogMapper;
@@ -123,7 +123,7 @@ public class ProductServiceImpl implements ProductService {
         validateRequest(request);
         ensureNormalSeller(userId);
         validateImages(request.getImageUrls(), userId);
-        AuditDecision decision = auditAdapter.audit(request.getTitle(), request.getDescription());
+        AuditDecision decision = auditAdapter.audit(request.getTitle(), request.getDescription(), userId, null);
 
         Product product = new Product();
         copyRequest(product, request);
@@ -155,7 +155,7 @@ public class ProductServiceImpl implements ProductService {
         validateRequest(request);
         ensureNormalSeller(product.getSellerId());
         validateImages(request.getImageUrls(), product.getSellerId());
-        AuditDecision decision = auditAdapter.audit(request.getTitle(), request.getDescription());
+        AuditDecision decision = auditAdapter.audit(request.getTitle(), request.getDescription(), product.getSellerId(), productId);
         copyRequest(product, request);
         product.setStatus(decision.getStatus());
         product.setAuditResult(decision.getAuditResult());

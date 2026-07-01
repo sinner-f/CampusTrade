@@ -1,4 +1,6 @@
 import { FormEvent, useMemo, useState } from 'react';
+import { WandSparkles } from 'lucide-react';
+import * as aiApi from '@/api/aiApi';
 import { ProductImageUpload } from '@/components/product/ProductImageUpload';
 import type { Category, ProductCondition, ProductCreateRequest, ProductFormValue } from '@/types/product';
 import { CONDITION_LABELS } from '@/utils/constants';
@@ -22,6 +24,7 @@ const DEFAULT_VALUE: ProductFormValue = {
 export function ProductForm({ categories, initialValue, submitLabel, onSubmit }: ProductFormProps) {
   const [value, setValue] = useState<ProductFormValue>(initialValue ?? DEFAULT_VALUE);
   const [submitting, setSubmitting] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
 
   const canSubmit = useMemo(() => (
@@ -31,6 +34,14 @@ export function ProductForm({ categories, initialValue, submitLabel, onSubmit }:
     && Boolean(value.categoryCode)
     && Boolean(value.condition)
     && value.imageUrls.length > 0
+  ), [value]);
+
+  const canGenerate = useMemo(() => (
+    value.title.trim().length >= 2
+    && Boolean(value.categoryCode)
+    && value.condition !== ''
+    && value.price !== ''
+    && Number(value.price) >= 0.01
   ), [value]);
 
   async function submit(event: FormEvent) {
@@ -54,6 +65,30 @@ export function ProductForm({ categories, initialValue, submitLabel, onSubmit }:
     }
   }
 
+  async function generateDraft() {
+    if (!canGenerate || value.condition === '' || value.price === '') return;
+    setGenerating(true);
+    setError('');
+    try {
+      const response = await aiApi.generateDescription({
+        keywords: value.title.trim(),
+        categoryCode: value.categoryCode,
+        condition: value.condition,
+        price: Number(value.price),
+      });
+      const draft = response.data.data;
+      setValue((current) => ({
+        ...current,
+        title: draft.title || current.title,
+        description: draft.description || current.description,
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'AI 生成失败，请稍后重试');
+    } finally {
+      setGenerating(false);
+    }
+  }
+
   return (
     <form onSubmit={submit} className="bg-surface-container-lowest rounded-xl p-6 md:p-8 border border-hairline shadow-soft flex flex-col gap-8">
       <div>
@@ -65,7 +100,19 @@ export function ProductForm({ categories, initialValue, submitLabel, onSubmit }:
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <label className="md:col-span-2 block">
-          <span className="block font-label-md text-[14px] text-on-surface mb-2">商品标题</span>
+          <span className="flex items-center justify-between gap-3 font-label-md text-[14px] text-on-surface mb-2">
+            商品标题
+            <button
+              type="button"
+              onClick={generateDraft}
+              disabled={!canGenerate || generating}
+              title="根据标题、分类、成色和价格生成标题与描述草稿"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary text-primary bg-surface-container-lowest hover:bg-surface-soft disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <WandSparkles className="w-4 h-4" />
+              <span>{generating ? '生成中...' : 'AI 生成'}</span>
+            </button>
+          </span>
           <input
             value={value.title}
             onChange={(event) => setValue({ ...value, title: event.target.value })}
@@ -130,7 +177,7 @@ export function ProductForm({ categories, initialValue, submitLabel, onSubmit }:
       <div className="flex justify-end border-t border-hairline pt-4">
         <button
           type="submit"
-          disabled={!canSubmit || submitting}
+          disabled={!canSubmit || submitting || generating}
           className="px-8 py-2 bg-primary text-on-primary rounded-full font-label-md text-[14px] hover:opacity-90 disabled:opacity-50"
         >
           {submitting ? '提交中...' : submitLabel}

@@ -13,7 +13,10 @@ spring:
 security:
   internal-token: ${INTERNAL_TOKEN:local-internal-secret}
 
+services:
+  ai:
+    base-url: ${AI_SERVICE_BASE_URL:http://localhost:8105}
+
 logging:
   level:
     com.campus.product: info
-

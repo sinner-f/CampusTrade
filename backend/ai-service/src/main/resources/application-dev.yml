@@ -4,11 +4,19 @@ server:
 spring:
   application:
     name: ai-service
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:campus_secondhand}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
 
-deepseek:
+ai:
+  enabled: ${AI_ENABLED:true}
   api-key: ${DEEPSEEK_API_KEY:}
   base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
-  fake-mode: ${DEEPSEEK_FAKE_MODE:true}
+  model: ${DEEPSEEK_MODEL:deepseek-chat}
+  fake-mode: ${AI_FAKE_MODE:${DEEPSEEK_FAKE_MODE:true}}
+  timeout-seconds: ${AI_TIMEOUT_SECONDS:10}
 
 security:
   internal-token: ${INTERNAL_TOKEN:local-internal-secret}
@@ -16,4 +24,3 @@ security:
 logging:
   level:
     com.campus.ai: info
-

@@ -15,7 +15,7 @@ import com.campus.product.mapper.ProductAuditLogMapper;
 import com.campus.product.mapper.ProductCategoryMapper;
 import com.campus.product.mapper.ProductImageMapper;
 import com.campus.product.mapper.ProductMapper;
-import com.campus.product.service.impl.LocalAuditAdapter;
+import com.campus.product.service.impl.AiAuditAdapter;
 import com.campus.product.service.impl.ProductServiceImpl;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
@@ -145,7 +145,13 @@ class ProductServiceImplTest {
                                    UserClient userClient,
                                    FileClient fileClient) {
         return new ProductServiceImpl(productMapper, imageMapper, auditLogMapper, categoryMapper,
-            userClient, fileClient, new LocalAuditAdapter());
+            userClient, fileClient, new AiAuditAdapter((title, description, userId, targetId) -> {
+                com.campus.product.dto.AiAuditResponse response = new com.campus.product.dto.AiAuditResponse();
+                response.setResult("PASS");
+                response.setRiskLevel("LOW");
+                response.setReason("AI 审核通过");
+                return response;
+            }));
     }
 
     private ProductCreateRequest createRequest(String description) {

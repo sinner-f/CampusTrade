@@ -47,7 +47,7 @@ export default function ProductEdit() {
     <div className="max-w-3xl mx-auto w-full">
       <div className="mb-8">
         <h1 className="font-display-lg text-[24px] text-on-surface mb-2">编辑商品</h1>
-        <p className="font-body-md text-[16px] text-on-surface-variant">编辑后会重新进入本地审核流程。</p>
+        <p className="font-body-md text-[16px] text-on-surface-variant">编辑后会重新进入 AI 审核流程。</p>
       </div>
       <ProductForm categories={categories} initialValue={initialValue} submitLabel="保存修改" onSubmit={submit} />
     </div>

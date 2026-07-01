@@ -8,7 +8,7 @@
 - Backend: Java 17, Spring Boot 3, Maven, Spring Cloud Gateway, MyBatis-Plus
 - Database: MySQL 8, optional Redis
 - Storage: local `uploads/` directory
-- AI: DeepSeek API in later phases
+- AI: DeepSeek API with local fake mode for demos
 
 ## Ports
 
@@ -73,6 +73,21 @@ pnpm dev
 | `MYSQL_USERNAME` | `root` | Backend datasource username |
 | `MYSQL_PASSWORD` | empty | Backend datasource password |
 | `INTERNAL_TOKEN` | `local-internal-secret` | Placeholder internal service token |
+| `AI_ENABLED` | `true` | Enable ai-service generation and audit logic |
+| `AI_FAKE_MODE` | `true` | Return stable fake AI data without calling DeepSeek |
+| `DEEPSEEK_API_KEY` | empty | DeepSeek API key, read only by ai-service from the environment |
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | DeepSeek API base URL |
+| `DEEPSEEK_MODEL` | `deepseek-chat` | DeepSeek chat model name |
+| `AI_TIMEOUT_SECONDS` | `10` | ai-service external HTTP timeout |
+| `AI_SERVICE_BASE_URL` | `http://localhost:8105` | product-service internal ai-service URL |
+
+## DeepSeek AI
+
+`ai-service` exposes `POST /api/v1/ai/generate-description`, `POST /api/v1/ai/audit-content`, and internal `POST /internal/v1/ai/audit-content`.
+
+For local demos, keep `AI_FAKE_MODE=true`; this avoids external API calls and returns deterministic drafts/audit results. To use DeepSeek, set `AI_FAKE_MODE=false` and provide `DEEPSEEK_API_KEY` as an environment variable. Do not commit API keys, and do not expose them through frontend `.env` files.
+
+When `AI_ENABLED=false`, generation returns a friendly failure and content audit returns `ERROR`, which product-service maps to `PENDING_REVIEW` so product publishing can continue into manual review.
 
 ## Demo Accounts
 
@@ -89,4 +104,3 @@ Seed data creates placeholder accounts for local demos. Password hashes are BCry
 - If PowerShell blocks `openspec.ps1`, use `openspec.cmd`.
 - If service startup fails because MySQL is unavailable, confirm `MYSQL_*` values or start only modules that do not need a datasource yet.
 - Real uploaded files are ignored by git; only `.gitkeep` placeholders are tracked in `uploads/`.
-
