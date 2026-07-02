@@ -1,9 +1,11 @@
 package com.campus.product.client;
 
+
+import org.springframework.beans.factory.annotation.Value;
+import com.campus.common.security.SecuritySecretValidator;
 import com.campus.product.dto.AiAuditRequest;
 import com.campus.product.dto.AiAuditResponse;
 import com.campus.product.dto.InternalApiResponse;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -21,10 +23,10 @@ public class HttpAiClient implements AiClient {
 
     public HttpAiClient(RestTemplate restTemplate,
                         @Value("${services.ai.base-url:http://localhost:8105}") String baseUrl,
-                        @Value("${security.internal-token:local-internal-secret}") String internalToken) {
+                        @Value("${security.internal-token}") String internalToken) {
         this.restTemplate = restTemplate;
         this.baseUrl = baseUrl;
-        this.internalToken = internalToken;
+        this.internalToken = SecuritySecretValidator.requireInternalToken(internalToken);
     }
 
     @Override

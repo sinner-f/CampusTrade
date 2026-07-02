@@ -54,6 +54,21 @@ class ProductServiceImplTest {
     }
 
     @Test
+    void adminListWithoutStatusDoesNotForceOnSaleFilter() {
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Product.class);
+        ProductMapper productMapper = mock(ProductMapper.class);
+        when(productMapper.selectPage(any(), any())).thenReturn(Page.of(1, 10));
+        ProductService service = service(productMapper, mock(ProductImageMapper.class), mock(ProductAuditLogMapper.class),
+            categoryMapper(true), userClient("NORMAL"), mock(FileClient.class));
+
+        service.list(new ProductQueryRequest(), 1L, "ADMIN");
+
+        ArgumentCaptor<Wrapper<Product>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(productMapper).selectPage(any(), wrapperCaptor.capture());
+        assertThat(wrapperCaptor.getValue().getSqlSegment()).doesNotContain("status");
+    }
+
+    @Test
     void createRejectsBannedSeller() {
         UserClient userClient = mock(UserClient.class);
         when(userClient.getUser(18L)).thenReturn(user("BANNED"));
@@ -136,6 +151,25 @@ class ProductServiceImplTest {
         verify(productMapper).updateById(productCaptor.capture());
         assertThat(productCaptor.getValue().getStatus()).isEqualTo("SOLD");
         assertThat(productCaptor.getValue().getSoldAt()).isNotNull();
+    }
+
+    @Test
+    void updateStatusStoresReviewReasonAndOffShelfTime() {
+        ProductMapper productMapper = mock(ProductMapper.class);
+        Product product = new Product();
+        product.setId(88L);
+        product.setSellerId(18L);
+        product.setStatus("PENDING_REVIEW");
+        when(productMapper.selectById(88L)).thenReturn(product);
+        ProductService service = service(productMapper, mock(ProductImageMapper.class), mock(ProductAuditLogMapper.class),
+            categoryMapper(true), userClient("NORMAL"), mock(FileClient.class));
+
+        service.updateStatus(88L, "OFF_SHELF", "管理员下架测试");
+
+        ArgumentCaptor<Product> productCaptor = ArgumentCaptor.forClass(Product.class);
+        verify(productMapper).updateById(productCaptor.capture());
+        assertThat(productCaptor.getValue().getAuditReason()).isEqualTo("管理员下架测试");
+        assertThat(productCaptor.getValue().getOffShelfAt()).isNotNull();
     }
 
     private ProductService service(ProductMapper productMapper,

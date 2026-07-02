@@ -11,7 +11,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
 
 security:
-  internal-token: ${INTERNAL_TOKEN:local-internal-secret}
+  internal-token: ${INTERNAL_TOKEN}
 
 logging:
   level:

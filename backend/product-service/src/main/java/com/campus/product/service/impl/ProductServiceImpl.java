@@ -80,7 +80,7 @@ public class ProductServiceImpl implements ProductService {
         LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(request.getStatus())) {
             wrapper.eq(Product::getStatus, request.getStatus());
-        } else {
+        } else if (!"ADMIN".equals(role)) {
             wrapper.eq(Product::getStatus, "ON_SALE");
         }
         if (request.getSellerId() != null) {
@@ -209,11 +209,22 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public void updateStatus(Long productId, String status) {
+        updateStatus(productId, status, null);
+    }
+
+    @Override
+    public void updateStatus(Long productId, String status, String reason) {
         if (!STATUSES.contains(status)) {
             throw new BusinessException(ResultCode.BAD_REQUEST, "商品状态不合法");
         }
         Product product = mustFind(productId);
         product.setStatus(status);
+        if (StringUtils.hasText(reason)) {
+            product.setAuditReason(reason.trim());
+        }
+        if ("OFF_SHELF".equals(status)) {
+            product.setOffShelfAt(LocalDateTime.now());
+        }
         product.setUpdatedAt(LocalDateTime.now());
         productMapper.updateById(product);
     }

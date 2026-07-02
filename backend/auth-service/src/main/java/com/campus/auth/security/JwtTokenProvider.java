@@ -1,6 +1,9 @@
 package com.campus.auth.security;
 
+
+import org.springframework.beans.factory.annotation.Value;
 import com.campus.auth.dto.UserInternalResponse;
+import com.campus.common.security.SecuritySecretValidator;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -11,7 +14,6 @@ import java.time.ZoneId;
 import java.util.Date;
 import java.util.UUID;
 import javax.crypto.SecretKey;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -20,10 +22,10 @@ public class JwtTokenProvider {
     private final long expireSeconds;
 
     public JwtTokenProvider(
-        @Value("${security.jwt-secret:local-jwt-secret-local-jwt-secret-local-jwt-secret}") String jwtSecret,
+        @Value("${security.jwt-secret}") String jwtSecret,
         @Value("${security.jwt-expire-seconds:86400}") long expireSeconds
     ) {
-        this.key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+        this.key = Keys.hmacShaKeyFor(SecuritySecretValidator.requireJwtSecret(jwtSecret).getBytes(StandardCharsets.UTF_8));
         this.expireSeconds = expireSeconds;
     }
 

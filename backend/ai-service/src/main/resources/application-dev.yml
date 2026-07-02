@@ -19,7 +19,7 @@ ai:
   timeout-seconds: ${AI_TIMEOUT_SECONDS:10}
 
 security:
-  internal-token: ${INTERNAL_TOKEN:local-internal-secret}
+  internal-token: ${INTERNAL_TOKEN}
 
 logging:
   level:

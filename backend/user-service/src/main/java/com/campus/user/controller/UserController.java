@@ -1,9 +1,12 @@
 package com.campus.user.controller;
 
+
+import org.springframework.beans.factory.annotation.Value;
 import com.campus.common.constant.SecurityConstants;
 import com.campus.common.exception.BusinessException;
 import com.campus.common.result.Result;
 import com.campus.common.result.ResultCode;
+import com.campus.common.security.GatewayHeaderValidator;
 import com.campus.user.dto.UserPublicResponse;
 import com.campus.user.dto.UserUpdateRequest;
 import com.campus.user.service.UserService;
@@ -15,15 +18,17 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.util.StringUtils;
 
 @RestController
 @RequestMapping("/api/v1/users")
 public class UserController {
     private final UserService userService;
+    private final GatewayHeaderValidator gatewayHeaders;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService,
+                          @Value("${security.internal-token}") String internalToken) {
         this.userService = userService;
+        this.gatewayHeaders = new GatewayHeaderValidator(internalToken);
     }
 
     @GetMapping("/{userId}")
@@ -34,11 +39,15 @@ public class UserController {
     @PutMapping("/me")
     public Result<UserPublicResponse> updateMe(
         @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) String userId,
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken,
         @Valid @RequestBody UserUpdateRequest request
     ) {
-        if (!StringUtils.hasText(userId)) {
-            throw new BusinessException(ResultCode.UNAUTHORIZED, "未登录");
+        Long currentUserId;
+        try {
+            currentUserId = userId == null ? null : Long.valueOf(userId);
+        } catch (NumberFormatException exception) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "unauthorized");
         }
-        return Result.success(userService.updateProfile(Long.valueOf(userId), request));
+        return Result.success(userService.updateProfile(gatewayHeaders.requireUser(currentUserId, internalToken), request));
     }
 }

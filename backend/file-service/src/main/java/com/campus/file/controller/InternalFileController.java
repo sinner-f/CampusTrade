@@ -1,12 +1,15 @@
 package com.campus.file.controller;
 
+
+
+import org.springframework.beans.factory.annotation.Value;
+import com.campus.common.security.SecuritySecretValidator;
 import com.campus.common.constant.SecurityConstants;
 import com.campus.common.exception.BusinessException;
 import com.campus.common.result.Result;
 import com.campus.common.result.ResultCode;
 import com.campus.file.dto.FileInfoResponse;
 import com.campus.file.service.FileStorageService;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -22,10 +25,10 @@ public class InternalFileController {
 
     public InternalFileController(
         FileStorageService fileStorageService,
-        @Value("${security.internal-token:local-internal-secret}") String internalToken
+        @Value("${security.internal-token}") String internalToken
     ) {
         this.fileStorageService = fileStorageService;
-        this.internalToken = internalToken;
+        this.internalToken = SecuritySecretValidator.requireInternalToken(internalToken);
     }
 
     @GetMapping("/info")

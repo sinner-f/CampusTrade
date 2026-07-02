@@ -1,7 +1,11 @@
 package com.campus.message.controller;
 
+
+import org.springframework.beans.factory.annotation.Value;
+import com.campus.common.constant.SecurityConstants;
 import com.campus.common.result.PageResult;
 import com.campus.common.result.Result;
+import com.campus.common.security.GatewayHeaderValidator;
 import com.campus.message.dto.MessageResponse;
 import com.campus.message.dto.MessageSendRequest;
 import com.campus.message.service.MessageService;
@@ -18,27 +22,32 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/conversations/{conversationId}/messages")
 public class MessageController {
     private final MessageService messageService;
+    private final GatewayHeaderValidator gatewayHeaders;
 
-    public MessageController(MessageService messageService) {
+    public MessageController(MessageService messageService,
+                             @Value("${security.internal-token}") String internalToken) {
         this.messageService = messageService;
+        this.gatewayHeaders = new GatewayHeaderValidator(internalToken);
     }
 
     @GetMapping
     public Result<PageResult<MessageResponse>> list(
-        @RequestHeader(value = "X-User-Id", required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken,
         @PathVariable Long conversationId,
         @RequestParam(defaultValue = "1") long page,
         @RequestParam(defaultValue = "20") long size
     ) {
-        return Result.success(messageService.listMessages(conversationId, userId, page, size));
+        return Result.success(messageService.listMessages(conversationId, gatewayHeaders.requireUser(userId, internalToken), page, size));
     }
 
     @PostMapping
     public Result<MessageResponse> send(
-        @RequestHeader(value = "X-User-Id", required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken,
         @PathVariable Long conversationId,
         @RequestBody MessageSendRequest request
     ) {
-        return Result.success(messageService.send(conversationId, userId, request.getContent()));
+        return Result.success(messageService.send(conversationId, gatewayHeaders.requireUser(userId, internalToken), request.getContent()));
     }
 }

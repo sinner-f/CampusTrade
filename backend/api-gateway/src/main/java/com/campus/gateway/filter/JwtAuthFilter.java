@@ -1,13 +1,15 @@
 package com.campus.gateway.filter;
 
+
+import org.springframework.beans.factory.annotation.Value;
 import com.campus.common.constant.SecurityConstants;
+import com.campus.common.security.SecuritySecretValidator;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import javax.crypto.SecretKey;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpMethod;
@@ -28,11 +30,11 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     );
 
     public JwtAuthFilter(
-        @Value("${security.jwt-secret:local-jwt-secret-local-jwt-secret-local-jwt-secret}") String jwtSecret,
-        @Value("${security.internal-token:local-internal-secret}") String internalToken
+        @Value("${security.jwt-secret}") String jwtSecret,
+        @Value("${security.internal-token}") String internalToken
     ) {
-        this.jwtKey = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
-        this.internalToken = internalToken;
+        this.jwtKey = Keys.hmacShaKeyFor(SecuritySecretValidator.requireJwtSecret(jwtSecret).getBytes(StandardCharsets.UTF_8));
+        this.internalToken = SecuritySecretValidator.requireInternalToken(internalToken);
     }
 
     @Override
@@ -70,8 +72,8 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
 
         ServerHttpRequest mutatedRequest = request.mutate()
             .headers(headers -> {
-                headers.set("X-User-Id", userId);
-                headers.set("X-User-Role", role);
+                headers.set(SecurityConstants.USER_ID_HEADER, userId);
+                headers.set(SecurityConstants.USER_ROLE_HEADER, role);
                 headers.set(SecurityConstants.INTERNAL_TOKEN_HEADER, internalToken);
             })
             .build();

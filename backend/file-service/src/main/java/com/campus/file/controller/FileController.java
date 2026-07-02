@@ -1,8 +1,12 @@
 package com.campus.file.controller;
 
+
+import org.springframework.beans.factory.annotation.Value;
+import com.campus.common.constant.SecurityConstants;
 import com.campus.common.exception.BusinessException;
 import com.campus.common.result.Result;
 import com.campus.common.result.ResultCode;
+import com.campus.common.security.GatewayHeaderValidator;
 import com.campus.file.dto.FileInfoResponse;
 import com.campus.file.dto.FileUploadResponse;
 import com.campus.file.service.FileStorageService;
@@ -19,18 +23,22 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/v1/files")
 public class FileController {
     private final FileStorageService fileStorageService;
+    private final GatewayHeaderValidator gatewayHeaders;
 
-    public FileController(FileStorageService fileStorageService) {
+    public FileController(FileStorageService fileStorageService,
+                          @Value("${security.internal-token}") String internalToken) {
         this.fileStorageService = fileStorageService;
+        this.gatewayHeaders = new GatewayHeaderValidator(internalToken);
     }
 
     @PostMapping("/upload")
     public Result<FileUploadResponse> upload(
-        @RequestHeader(value = "X-User-Id", required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken,
         @RequestParam("file") MultipartFile file,
         @RequestParam("type") String type
     ) {
-        return Result.success(fileStorageService.store(file, type, userId));
+        return Result.success(fileStorageService.store(file, type, gatewayHeaders.requireUser(userId, internalToken)));
     }
 
     @GetMapping("/info")

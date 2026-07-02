@@ -1,5 +1,8 @@
 package com.campus.product.controller;
 
+
+import org.springframework.beans.factory.annotation.Value;
+import com.campus.common.security.SecuritySecretValidator;
 import com.campus.common.exception.BusinessException;
 import com.campus.common.result.Result;
 import com.campus.common.result.ResultCode;
@@ -7,7 +10,6 @@ import com.campus.product.dto.ProductDetailResponse;
 import com.campus.product.dto.StatusUpdateRequest;
 import com.campus.product.service.ProductService;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,10 +28,10 @@ public class InternalProductController {
 
     public InternalProductController(
         ProductService productService,
-        @Value("${security.internal-token:local-internal-secret}") String internalToken
+        @Value("${security.internal-token}") String internalToken
     ) {
         this.productService = productService;
-        this.internalToken = internalToken;
+        this.internalToken = SecuritySecretValidator.requireInternalToken(internalToken);
     }
 
     @GetMapping("/{productId}")
@@ -57,7 +59,7 @@ public class InternalProductController {
         @RequestBody StatusUpdateRequest request
     ) {
         checkInternalToken(token);
-        productService.updateStatus(productId, request.getStatus());
+        productService.updateStatus(productId, request.getStatus(), request.getReason());
         return Result.success(null);
     }
 

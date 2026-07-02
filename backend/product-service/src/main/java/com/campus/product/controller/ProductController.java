@@ -1,7 +1,11 @@
 package com.campus.product.controller;
 
+
+import org.springframework.beans.factory.annotation.Value;
+import com.campus.common.constant.SecurityConstants;
 import com.campus.common.result.PageResult;
 import com.campus.common.result.Result;
+import com.campus.common.security.GatewayHeaderValidator;
 import com.campus.product.dto.ProductCreateRequest;
 import com.campus.product.dto.ProductCreateResponse;
 import com.campus.product.dto.ProductDetailResponse;
@@ -25,9 +29,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/products")
 public class ProductController {
     private final ProductService productService;
+    private final GatewayHeaderValidator gatewayHeaders;
 
-    public ProductController(ProductService productService) {
+    public ProductController(ProductService productService,
+                             @Value("${security.internal-token}") String internalToken) {
         this.productService = productService;
+        this.gatewayHeaders = new GatewayHeaderValidator(internalToken);
     }
 
     @GetMapping
@@ -41,8 +48,9 @@ public class ProductController {
         @RequestParam(required = false) String sort,
         @RequestParam(required = false) String status,
         @RequestParam(required = false) Long sellerId,
-        @RequestHeader(value = "X-User-Id", required = false) Long userId,
-        @RequestHeader(value = "X-User-Role", required = false) String role
+        @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.USER_ROLE_HEADER, required = false) String role,
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken
     ) {
         ProductQueryRequest request = new ProductQueryRequest();
         request.setPage(page);
@@ -54,52 +62,74 @@ public class ProductController {
         request.setSort(sort);
         request.setStatus(status);
         request.setSellerId(sellerId);
-        return Result.success(productService.list(request, userId, role));
+        return Result.success(productService.list(
+            request,
+            gatewayHeaders.optionalUser(userId, internalToken),
+            gatewayHeaders.optionalRole(role, internalToken)
+        ));
     }
 
     @GetMapping("/{productId}")
     public Result<ProductDetailResponse> detail(
         @PathVariable Long productId,
-        @RequestHeader(value = "X-User-Id", required = false) Long userId,
-        @RequestHeader(value = "X-User-Role", required = false) String role
+        @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.USER_ROLE_HEADER, required = false) String role,
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken
     ) {
-        return Result.success(productService.detail(productId, userId, role));
+        return Result.success(productService.detail(
+            productId,
+            gatewayHeaders.optionalUser(userId, internalToken),
+            gatewayHeaders.optionalRole(role, internalToken)
+        ));
     }
 
     @PostMapping
     public Result<ProductCreateResponse> create(
-        @RequestHeader(value = "X-User-Id", required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken,
         @RequestBody ProductCreateRequest request
     ) {
-        return Result.success(productService.create(request, userId));
+        return Result.success(productService.create(request, gatewayHeaders.requireUser(userId, internalToken)));
     }
 
     @PutMapping("/{productId}")
     public Result<ProductCreateResponse> update(
         @PathVariable Long productId,
-        @RequestHeader(value = "X-User-Id", required = false) Long userId,
-        @RequestHeader(value = "X-User-Role", required = false) String role,
+        @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.USER_ROLE_HEADER, required = false) String role,
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken,
         @RequestBody ProductUpdateRequest request
     ) {
-        return Result.success(productService.update(productId, request, userId, role));
+        return Result.success(productService.update(
+            productId,
+            request,
+            gatewayHeaders.requireUser(userId, internalToken),
+            gatewayHeaders.requireRole(role, internalToken)
+        ));
     }
 
     @DeleteMapping("/{productId}")
     public Result<Void> offShelf(
         @PathVariable Long productId,
-        @RequestHeader(value = "X-User-Id", required = false) Long userId,
-        @RequestHeader(value = "X-User-Role", required = false) String role
+        @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.USER_ROLE_HEADER, required = false) String role,
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken
     ) {
-        productService.offShelf(productId, userId, role);
+        productService.offShelf(
+            productId,
+            gatewayHeaders.requireUser(userId, internalToken),
+            gatewayHeaders.requireRole(role, internalToken)
+        );
         return Result.success(null);
     }
 
     @PutMapping("/{productId}/sold")
     public Result<Void> markSold(
         @PathVariable Long productId,
-        @RequestHeader(value = "X-User-Id", required = false) Long userId
+        @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken
     ) {
-        productService.markSold(productId, userId);
+        productService.markSold(productId, gatewayHeaders.requireUser(userId, internalToken));
         return Result.success(null);
     }
 }

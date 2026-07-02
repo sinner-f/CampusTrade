@@ -1,5 +1,9 @@
 package com.campus.message.controller;
 
+
+import org.springframework.beans.factory.annotation.Value;
+import com.campus.common.constant.SecurityConstants;
+import com.campus.common.security.GatewayHeaderValidator;
 import com.campus.common.result.PageResult;
 import com.campus.common.result.Result;
 import com.campus.message.client.ProductClient;
@@ -28,24 +32,29 @@ public class ConversationController {
     private final MessageService messageService;
     private final ProductClient productClient;
     private final UserClient userClient;
+    private final GatewayHeaderValidator gatewayHeaders;
 
     public ConversationController(
         ConversationService conversationService,
         MessageService messageService,
         ProductClient productClient,
-        UserClient userClient
+        UserClient userClient,
+        @Value("${security.internal-token}") String internalToken
     ) {
         this.conversationService = conversationService;
         this.messageService = messageService;
         this.productClient = productClient;
         this.userClient = userClient;
+        this.gatewayHeaders = new GatewayHeaderValidator(internalToken);
     }
 
     @PostMapping
     public Result<ConversationResponse> create(
-        @RequestHeader(value = "X-User-Id", required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken,
         @RequestBody ConversationCreateRequest request
     ) {
+        userId = gatewayHeaders.requireUser(userId, internalToken);
         Conversation conversation = conversationService.createOrGet(userId, request.getProductId(), request.getSellerId());
         ProductSummaryResponse product = productClient.getProduct(conversation.getProductId());
         Long otherUserId = userId.equals(conversation.getBuyerId()) ? conversation.getSellerId() : conversation.getBuyerId();
@@ -54,19 +63,21 @@ public class ConversationController {
 
     @GetMapping
     public Result<PageResult<ConversationResponse>> list(
-        @RequestHeader(value = "X-User-Id", required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken,
         @RequestParam(defaultValue = "1") long page,
         @RequestParam(defaultValue = "10") long size
     ) {
-        return Result.success(conversationService.listConversations(userId, page, size));
+        return Result.success(conversationService.listConversations(gatewayHeaders.requireUser(userId, internalToken), page, size));
     }
 
     @PutMapping("/{conversationId}/read")
     public Result<Void> markRead(
-        @RequestHeader(value = "X-User-Id", required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken,
         @PathVariable Long conversationId
     ) {
-        messageService.markRead(conversationId, userId);
+        messageService.markRead(conversationId, gatewayHeaders.requireUser(userId, internalToken));
         return Result.success(null);
     }
 }

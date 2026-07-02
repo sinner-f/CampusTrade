@@ -72,7 +72,8 @@ pnpm dev
 | `MYSQL_DATABASE` | `campus_secondhand` | Backend datasource schema |
 | `MYSQL_USERNAME` | `root` | Backend datasource username |
 | `MYSQL_PASSWORD` | empty | Backend datasource password |
-| `INTERNAL_TOKEN` | `local-internal-secret` | Placeholder internal service token |
+| `JWT_SECRET` | required | JWT signing secret for auth-service and api-gateway |
+| `INTERNAL_TOKEN` | required | Internal service token used only between gateway/services |
 | `AI_ENABLED` | `true` | Enable ai-service generation and audit logic |
 | `AI_FAKE_MODE` | `true` | Return stable fake AI data without calling DeepSeek |
 | `DEEPSEEK_API_KEY` | empty | DeepSeek API key, read only by ai-service from the environment |

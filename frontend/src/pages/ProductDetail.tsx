@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronRight, Eye, Heart, MessageCircle, Pencil, Tag, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, Eye, Flag, Heart, MessageCircle, Pencil, Tag, Trash2 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import * as favoriteApi from '@/api/favoriteApi';
 import * as messageApi from '@/api/messageApi';
 import * as productApi from '@/api/productApi';
+import * as reportApi from '@/api/reportApi';
 import { useAuthStore } from '@/store/authStore';
 import type { Product } from '@/types/product';
 import { CONDITION_LABELS, STATUS_LABELS } from '@/utils/constants';
@@ -19,6 +20,10 @@ export default function ProductDetail() {
   const [isFavorite, setIsFavorite] = useState(false);
   const [favoriteLoading, setFavoriteLoading] = useState(false);
   const [contactLoading, setContactLoading] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportStatus, setReportStatus] = useState('');
 
   const productId = Number(id);
   const isOwner = Boolean(user && product && user.id === product.sellerId);
@@ -45,6 +50,17 @@ export default function ProductDetail() {
       .then((response) => setIsFavorite(response.data.data.isFavorite))
       .catch(() => setIsFavorite(false));
   }, [productId, user]);
+
+  useEffect(() => {
+    if (!reportOpen) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        closeReportModal();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [reportOpen]);
 
   const images = useMemo(() => product?.images ?? [], [product]);
 
@@ -94,6 +110,33 @@ export default function ProductDetail() {
     } finally {
       setContactLoading(false);
     }
+  }
+
+  async function handleReportSubmit() {
+    if (!product) return;
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    setReportSubmitting(true);
+    try {
+      await reportApi.createReport({
+        targetType: 'PRODUCT',
+        targetId: product.id,
+        reason: reportReason,
+      });
+      setReportStatus('举报已提交，当前状态：待处理');
+      closeReportModal();
+    } catch (err) {
+      setReportStatus(err instanceof Error ? err.message : '举报提交失败');
+    } finally {
+      setReportSubmitting(false);
+    }
+  }
+
+  function closeReportModal() {
+    setReportOpen(false);
+    setReportReason('');
   }
 
   if (loading) {
@@ -192,7 +235,23 @@ export default function ProductDetail() {
                 >
                   <MessageCircle className="w-5 h-5" /> {contactLoading ? '进入中...' : '联系卖家'}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!user) {
+                      navigate('/login');
+                      return;
+                    }
+                    setReportOpen(true);
+                  }}
+                  className="sm:col-span-2 border border-error/30 text-error font-label-md text-[14px] py-3 rounded-full flex items-center justify-center gap-2 hover:bg-error/10"
+                >
+                  <Flag className="w-4 h-4" /> 举报商品
+                </button>
               </div>
+            )}
+            {reportStatus && (
+              <p className="mt-4 text-center text-[13px] text-on-surface-variant">{reportStatus}</p>
             )}
           </div>
         </div>
@@ -204,6 +263,52 @@ export default function ProductDetail() {
           {product.description}
         </div>
       </section>
+
+      {reportOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center px-4"
+          role="presentation"
+          onMouseDown={closeReportModal}
+        >
+          <div
+            className="w-full max-w-md rounded-lg bg-surface-container-lowest border border-hairline shadow-soft p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="report-product-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 mb-4">
+              <Flag className="w-5 h-5 text-error" />
+              <h2 id="report-product-title" className="font-display-md text-[20px] text-on-surface">举报商品</h2>
+            </div>
+            <textarea
+              value={reportReason}
+              onChange={(event) => setReportReason(event.target.value)}
+              rows={5}
+              maxLength={255}
+              placeholder="请说明举报原因，5-255 个字符"
+              className="w-full rounded-lg border border-hairline bg-surface-soft px-4 py-3 text-[14px] outline-none focus:border-primary"
+            />
+            <div className="mt-4 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={closeReportModal}
+                className="px-4 py-2 rounded-full border border-hairline text-on-surface-variant text-[14px]"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={reportSubmitting || reportReason.trim().length < 5}
+                onClick={handleReportSubmit}
+                className="px-5 py-2 rounded-full bg-error text-white text-[14px] disabled:opacity-50"
+              >
+                {reportSubmitting ? '提交中...' : '提交举报'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

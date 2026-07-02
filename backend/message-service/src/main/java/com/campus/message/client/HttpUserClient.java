@@ -1,5 +1,8 @@
 package com.campus.message.client;
 
+
+import org.springframework.beans.factory.annotation.Value;
+import com.campus.common.security.SecuritySecretValidator;
 import com.campus.common.exception.BusinessException;
 import com.campus.common.result.ResultCode;
 import com.campus.message.dto.InternalApiResponse;
@@ -7,7 +10,6 @@ import com.campus.message.dto.UserInternalResponse;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -25,10 +27,10 @@ public class HttpUserClient implements UserClient {
 
     public HttpUserClient(RestTemplate restTemplate,
                           @Value("${services.user.base-url:http://localhost:8102}") String baseUrl,
-                          @Value("${security.internal-token:local-internal-secret}") String internalToken) {
+                          @Value("${security.internal-token}") String internalToken) {
         this.restTemplate = restTemplate;
         this.baseUrl = baseUrl;
-        this.internalToken = internalToken;
+        this.internalToken = SecuritySecretValidator.requireInternalToken(internalToken);
     }
 
     @Override

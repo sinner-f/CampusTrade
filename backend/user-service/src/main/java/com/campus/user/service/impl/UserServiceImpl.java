@@ -1,7 +1,9 @@
 package com.campus.user.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.common.exception.BusinessException;
+import com.campus.common.result.PageResult;
 import com.campus.common.result.ResultCode;
 import com.campus.user.dto.UserCreateRequest;
 import com.campus.user.dto.UserInternalResponse;
@@ -61,6 +63,24 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
         }
         return toInternal(user);
+    }
+
+    @Override
+    public PageResult<UserInternalResponse> listUsers(String keyword, String status, long page, long size) {
+        LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
+        if (StringUtils.hasText(status)) {
+            wrapper.eq(User::getStatus, status);
+        }
+        if (StringUtils.hasText(keyword)) {
+            wrapper.and(w -> w.like(User::getEmail, keyword)
+                .or()
+                .like(User::getPhone, keyword)
+                .or()
+                .like(User::getNickname, keyword));
+        }
+        wrapper.orderByDesc(User::getCreatedAt);
+        Page<User> result = userMapper.selectPage(Page.of(Math.max(1, page), Math.min(50, Math.max(1, size))), wrapper);
+        return PageResult.of(result.getRecords().stream().map(this::toInternal).toList(), result.getCurrent(), result.getSize(), result.getTotal());
     }
 
     @Override

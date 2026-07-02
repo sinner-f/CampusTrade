@@ -1,5 +1,8 @@
 package com.campus.ai.controller;
 
+
+import org.springframework.beans.factory.annotation.Value;
+import com.campus.common.security.SecuritySecretValidator;
 import com.campus.ai.dto.AuditContentRequest;
 import com.campus.ai.dto.AuditContentResponse;
 import com.campus.ai.service.AiAuditService;
@@ -7,7 +10,6 @@ import com.campus.common.exception.BusinessException;
 import com.campus.common.result.Result;
 import com.campus.common.result.ResultCode;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -21,9 +23,9 @@ public class InternalAiController {
     private final String internalToken;
 
     public InternalAiController(AiAuditService auditService,
-                                @Value("${security.internal-token:local-internal-secret}") String internalToken) {
+                                @Value("${security.internal-token}") String internalToken) {
         this.auditService = auditService;
-        this.internalToken = internalToken;
+        this.internalToken = SecuritySecretValidator.requireInternalToken(internalToken);
     }
 
     @PostMapping("/audit-content")

@@ -20,6 +20,7 @@ import com.campus.common.constant.SecurityConstants;
 import com.campus.common.exception.BusinessException;
 import com.campus.common.result.ResultCode;
 import io.jsonwebtoken.Claims;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -28,7 +29,7 @@ import org.springframework.util.StringUtils;
 @Service
 public class AuthServiceImpl implements AuthService {
     private static final String REGISTER_SCENE = "REGISTER";
-    private static final String DEV_CODE = "123456";
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final VerificationCodeMapper verificationCodeMapper;
     private final TokenBlacklistMapper tokenBlacklistMapper;
@@ -54,7 +55,7 @@ public class AuthServiceImpl implements AuthService {
         VerificationCode code = new VerificationCode();
         code.setTargetType(target.type);
         code.setTarget(target.value);
-        code.setCode(DEV_CODE);
+        code.setCode(generateCode());
         code.setScene(StringUtils.hasText(request.getScene()) ? request.getScene() : REGISTER_SCENE);
         code.setStatus("UNUSED");
         code.setExpireAt(LocalDateTime.now().plusMinutes(10));
@@ -178,6 +179,10 @@ public class AuthServiceImpl implements AuthService {
             return new Target("PHONE", phone);
         }
         throw new BusinessException(ResultCode.BAD_REQUEST, "邮箱或手机号至少填写一个");
+    }
+
+    private String generateCode() {
+        return String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
     }
 
     private static class Target {

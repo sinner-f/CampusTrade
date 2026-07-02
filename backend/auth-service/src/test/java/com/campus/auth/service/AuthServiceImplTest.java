@@ -3,6 +3,8 @@ package com.campus.auth.service;
 import com.campus.auth.client.UserClient;
 import com.campus.auth.dto.LoginRequest;
 import com.campus.auth.dto.LoginResponse;
+import com.campus.auth.dto.VerificationCodeRequest;
+import com.campus.auth.entity.VerificationCode;
 import com.campus.auth.dto.UserInternalResponse;
 import com.campus.auth.mapper.TokenBlacklistMapper;
 import com.campus.auth.mapper.VerificationCodeMapper;
@@ -17,7 +19,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.mockito.ArgumentCaptor;
 
 class AuthServiceImplTest {
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
@@ -69,9 +73,28 @@ class AuthServiceImplTest {
         assertThat(response.getUser().getRole()).isEqualTo("USER");
     }
 
+    @Test
+    void sendVerificationCodeGeneratesRandomSixDigitCode() {
+        VerificationCodeMapper verificationCodeMapper = mock(VerificationCodeMapper.class);
+        AuthService service = authService(mock(UserClient.class), verificationCodeMapper);
+        VerificationCodeRequest request = new VerificationCodeRequest();
+        request.setEmail("student@example.com");
+
+        service.sendVerificationCode(request);
+
+        ArgumentCaptor<VerificationCode> captor = ArgumentCaptor.forClass(VerificationCode.class);
+        verify(verificationCodeMapper).insert(captor.capture());
+        assertThat(captor.getValue().getCode()).matches("\\d{6}");
+        assertThat(captor.getValue().getCode()).isNotEqualTo("123456");
+    }
+
     private AuthService authService(UserClient userClient) {
+        return authService(userClient, mock(VerificationCodeMapper.class));
+    }
+
+    private AuthService authService(UserClient userClient, VerificationCodeMapper verificationCodeMapper) {
         return new AuthServiceImpl(
-            mock(VerificationCodeMapper.class),
+            verificationCodeMapper,
             mock(TokenBlacklistMapper.class),
             userClient,
             passwordEncoder,

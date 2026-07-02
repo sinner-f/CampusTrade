@@ -30,4 +30,6 @@ public interface ProductService {
     List<ProductDetailResponse> internalBatch(List<Long> productIds);
 
     void updateStatus(Long productId, String status);
+
+    void updateStatus(Long productId, String status, String reason);
 }

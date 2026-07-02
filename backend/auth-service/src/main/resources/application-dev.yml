@@ -11,8 +11,8 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
 
 security:
-  internal-token: ${INTERNAL_TOKEN:local-internal-secret}
-  jwt-secret: ${JWT_SECRET:local-jwt-secret-local-jwt-secret-local-jwt-secret}
+  internal-token: ${INTERNAL_TOKEN}
+  jwt-secret: ${JWT_SECRET}
   jwt-expire-seconds: ${JWT_EXPIRE_SECONDS:86400}
 
 services:

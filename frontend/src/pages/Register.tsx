@@ -21,7 +21,7 @@ export default function Register() {
     setMessage("");
     try {
       await sendVerificationCode(email);
-      setMessage("验证码已发送，开发环境默认验证码为 123456");
+      setMessage("验证码已发送，请查看接收渠道");
     } catch (err) {
       setError(err instanceof Error ? err.message : "验证码发送失败");
     }

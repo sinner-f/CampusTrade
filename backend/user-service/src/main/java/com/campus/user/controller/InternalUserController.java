@@ -1,7 +1,12 @@
 package com.campus.user.controller;
 
+
+
+import org.springframework.beans.factory.annotation.Value;
+import com.campus.common.security.SecuritySecretValidator;
 import com.campus.common.constant.SecurityConstants;
 import com.campus.common.exception.BusinessException;
+import com.campus.common.result.PageResult;
 import com.campus.common.result.Result;
 import com.campus.common.result.ResultCode;
 import com.campus.user.dto.UserCreateRequest;
@@ -9,7 +14,6 @@ import com.campus.user.dto.UserInternalResponse;
 import com.campus.user.dto.UserStatusUpdateRequest;
 import com.campus.user.service.UserService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,9 +32,9 @@ public class InternalUserController {
     private final String internalToken;
 
     public InternalUserController(UserService userService,
-                                  @Value("${security.internal-token:local-internal-secret}") String internalToken) {
+                                  @Value("${security.internal-token}") String internalToken) {
         this.userService = userService;
-        this.internalToken = internalToken;
+        this.internalToken = SecuritySecretValidator.requireInternalToken(internalToken);
     }
 
     @PostMapping
@@ -40,6 +44,18 @@ public class InternalUserController {
     ) {
         checkInternalToken(token);
         return Result.success(userService.createUser(request));
+    }
+
+    @GetMapping
+    public Result<PageResult<UserInternalResponse>> listUsers(
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String token,
+        @RequestParam(required = false) String keyword,
+        @RequestParam(required = false) String status,
+        @RequestParam(defaultValue = "1") long page,
+        @RequestParam(defaultValue = "10") long size
+    ) {
+        checkInternalToken(token);
+        return Result.success(userService.listUsers(keyword, status, page, size));
     }
 
     @GetMapping("/{userId}")
