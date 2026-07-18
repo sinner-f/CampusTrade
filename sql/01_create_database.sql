@@ -1,0 +1,4 @@
+CREATE DATABASE IF NOT EXISTS campus_secondhand
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_unicode_ci;
+

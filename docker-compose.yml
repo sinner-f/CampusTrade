@@ -1,0 +1,29 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: campus-trade-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-campus_secondhand}
+    ports:
+      - "3306:3306"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    volumes:
+      - campus-trade-mysql-data:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+    container_name: campus-trade-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - campus-trade-redis-data:/data
+
+volumes:
+  campus-trade-mysql-data:
+  campus-trade-redis-data:
