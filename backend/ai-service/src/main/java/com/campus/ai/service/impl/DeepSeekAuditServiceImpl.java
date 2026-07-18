@@ -9,6 +9,7 @@ import com.campus.ai.mapper.AiAuditLogMapper;
 import com.campus.ai.prompt.ContentAuditPrompt;
 import com.campus.ai.properties.DeepSeekProperties;
 import com.campus.ai.service.AiAuditService;
+import com.campus.ai.util.ModelJsonExtractor;
 import com.campus.common.audit.ContentRiskCheckResult;
 import com.campus.common.audit.ContentRiskChecker;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -26,14 +27,16 @@ public class DeepSeekAuditServiceImpl implements AiAuditService {
     private final DeepSeekProperties properties;
     private final DeepSeekClient client;
     private final AiAuditLogMapper logMapper;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper;
 
     public DeepSeekAuditServiceImpl(DeepSeekProperties properties,
                                     DeepSeekClient client,
-                                    AiAuditLogMapper logMapper) {
+                                    AiAuditLogMapper logMapper,
+                                    ObjectMapper objectMapper) {
         this.properties = properties;
         this.client = client;
         this.logMapper = logMapper;
+        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -100,12 +103,14 @@ public class DeepSeekAuditServiceImpl implements AiAuditService {
     }
 
     private String extractJson(String text) {
-        int start = text.indexOf('{');
-        int end = text.lastIndexOf('}');
-        if (start < 0 || end <= start) {
-            throw new DeepSeekClientException("DeepSeek 审核结果不是 JSON");
+        return ModelJsonExtractor.extract(text, "DeepSeek 审核结果不是 JSON");
+    }
+
+    private String truncate(String value, int maxLength) {
+        if (value == null || value.length() <= maxLength) {
+            return value;
         }
-        return text.substring(start, end + 1);
+        return value.substring(0, Math.max(0, maxLength - 3)) + "...";
     }
 
     private void insertLog(AuditContentRequest request, String content, AuditContentResponse response, boolean success, String error) {
@@ -113,7 +118,7 @@ public class DeepSeekAuditServiceImpl implements AiAuditService {
         log.setUserId(request == null ? null : request.getUserId());
         log.setTargetType(request == null ? null : request.getTargetType());
         log.setTargetId(request == null ? null : request.getTargetId());
-        log.setContent(content);
+        log.setContent(truncate(content, 500));
         log.setResult(response.getResult());
         log.setRiskLevel(response.getRiskLevel());
         log.setReason(response.getReason());

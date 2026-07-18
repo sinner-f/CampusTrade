@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -22,6 +23,7 @@ public class DeepSeekClient {
     private final ObjectMapper objectMapper;
     private final RestTemplate restTemplate;
 
+    @Autowired
     public DeepSeekClient(DeepSeekProperties properties, ObjectMapper objectMapper, RestTemplateBuilder builder) {
         this.properties = properties;
         this.objectMapper = objectMapper;
@@ -30,6 +32,12 @@ public class DeepSeekClient {
             .setConnectTimeout(Duration.ofSeconds(timeout))
             .setReadTimeout(Duration.ofSeconds(timeout))
             .build();
+    }
+
+    DeepSeekClient(DeepSeekProperties properties, ObjectMapper objectMapper, RestTemplate restTemplate) {
+        this.properties = properties;
+        this.objectMapper = objectMapper;
+        this.restTemplate = restTemplate;
     }
 
     public String chat(String prompt) {

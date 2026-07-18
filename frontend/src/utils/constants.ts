@@ -15,6 +15,15 @@ export const STATUS_LABELS: Record<string, string> = {
   REJECTED: '审核未通过',
 };
 
+/** 订单状态映射 */
+export const ORDER_STATUS_LABELS: Record<string, string> = {
+  PENDING: '待接单',
+  ACCEPTED: '待交易',
+  COMPLETED: '已完成',
+  REJECTED: '已拒绝',
+  CANCELLED: '已取消',
+};
+
 /** 商品分类（初始，后续从后端拉取） */
 export const DEFAULT_CATEGORIES = [
   { id: 1, name: '数码电子', code: 'electronics', sortOrder: 1 },

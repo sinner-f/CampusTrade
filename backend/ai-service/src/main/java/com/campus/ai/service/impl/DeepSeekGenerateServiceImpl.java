@@ -9,6 +9,7 @@ import com.campus.ai.mapper.AiGenerateLogMapper;
 import com.campus.ai.prompt.ProductDescriptionPrompt;
 import com.campus.ai.properties.DeepSeekProperties;
 import com.campus.ai.service.AiGenerateService;
+import com.campus.ai.util.ModelJsonExtractor;
 import com.campus.common.exception.BusinessException;
 import com.campus.common.result.ResultCode;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -22,14 +23,16 @@ public class DeepSeekGenerateServiceImpl implements AiGenerateService {
     private final DeepSeekProperties properties;
     private final DeepSeekClient client;
     private final AiGenerateLogMapper logMapper;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper;
 
     public DeepSeekGenerateServiceImpl(DeepSeekProperties properties,
                                        DeepSeekClient client,
-                                       AiGenerateLogMapper logMapper) {
+                                       AiGenerateLogMapper logMapper,
+                                       ObjectMapper objectMapper) {
         this.properties = properties;
         this.client = client;
         this.logMapper = logMapper;
+        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -96,17 +99,19 @@ public class DeepSeekGenerateServiceImpl implements AiGenerateService {
     }
 
     private String extractJson(String text) {
-        int start = text.indexOf('{');
-        int end = text.lastIndexOf('}');
-        if (start < 0 || end <= start) {
-            throw new DeepSeekClientException("DeepSeek 生成结果不是 JSON");
-        }
-        return text.substring(start, end + 1);
+        return ModelJsonExtractor.extract(text, "DeepSeek 生成结果不是 JSON");
     }
 
     private String summary(GenerateDescriptionRequest request) {
-        return "keywords=%s, category=%s, condition=%s, price=%s"
-            .formatted(request.getKeywords(), request.getCategoryCode(), request.getCondition(), request.getPrice());
+        return truncate("keywords=%s, category=%s, condition=%s, price=%s"
+            .formatted(request.getKeywords(), request.getCategoryCode(), request.getCondition(), request.getPrice()), 240);
+    }
+
+    private String truncate(String value, int maxLength) {
+        if (value == null || value.length() <= maxLength) {
+            return value;
+        }
+        return value.substring(0, Math.max(0, maxLength - 3)) + "...";
     }
 
     private void insertLog(Long userId, String requestText, String title, String description, boolean success, String error) {

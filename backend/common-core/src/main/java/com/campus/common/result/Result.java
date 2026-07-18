@@ -5,6 +5,12 @@ public class Result<T> {
     private final String message;
     private final T data;
 
+    Result() {
+        this.code = 0;
+        this.message = null;
+        this.data = null;
+    }
+
     private Result(int code, String message, T data) {
         this.code = code;
         this.message = message;

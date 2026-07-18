@@ -80,7 +80,7 @@ public class ProductServiceImpl implements ProductService {
         LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(request.getStatus())) {
             wrapper.eq(Product::getStatus, request.getStatus());
-        } else if (!"ADMIN".equals(role)) {
+        } else if (!"ADMIN".equals(role) && !isQueryingOwnProducts(request, currentUserId)) {
             wrapper.eq(Product::getStatus, "ON_SALE");
         }
         if (request.getSellerId() != null) {
@@ -182,6 +182,22 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    public void relist(Long productId, Long userId) {
+        requireLogin(userId);
+        Product product = mustFind(productId);
+        if (!product.getSellerId().equals(userId)) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "没有权限操作该商品");
+        }
+        if (!"OFF_SHELF".equals(product.getStatus())) {
+            throw new BusinessException(ResultCode.BAD_REQUEST, "只有下架商品可以重新上架");
+        }
+        product.setStatus("ON_SALE");
+        product.setOffShelfAt(null);
+        product.setUpdatedAt(LocalDateTime.now());
+        productMapper.updateById(product);
+    }
+
+    @Override
     public void markSold(Long productId, Long userId) {
         requireLogin(userId);
         Product product = mustFind(productId);
@@ -224,6 +240,11 @@ public class ProductServiceImpl implements ProductService {
         }
         if ("OFF_SHELF".equals(status)) {
             product.setOffShelfAt(LocalDateTime.now());
+        } else if ("ON_SALE".equals(status)) {
+            product.setOffShelfAt(null);
+            product.setSoldAt(null);
+        } else if ("SOLD".equals(status)) {
+            product.setSoldAt(LocalDateTime.now());
         }
         product.setUpdatedAt(LocalDateTime.now());
         productMapper.updateById(product);
@@ -313,6 +334,10 @@ public class ProductServiceImpl implements ProductService {
 
     private boolean canManage(Product product, Long userId, String role) {
         return product.getSellerId().equals(userId) || "ADMIN".equals(role);
+    }
+
+    private boolean isQueryingOwnProducts(ProductQueryRequest request, Long currentUserId) {
+        return currentUserId != null && currentUserId.equals(request.getSellerId());
     }
 
     private void copyRequest(Product product, ProductCreateRequest request) {

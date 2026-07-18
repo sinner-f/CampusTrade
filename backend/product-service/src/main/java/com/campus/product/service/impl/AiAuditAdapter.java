@@ -21,13 +21,14 @@ public class AiAuditAdapter {
         if (localRisk != null) {
             return localRisk;
         }
-        AiAuditResponse response = aiClient.audit(title, description, userId, targetId);
-        if (response == null) {
-            return new AuditDecision("PENDING_REVIEW", "ERROR", "UNKNOWN", "AI 审核无响应，进入人工审核");
+        try {
+            AiAuditResponse response = aiClient.audit(title, description, userId, targetId);
+            String result = normalizeResult(response.getResult());
+            String reason = StringUtils.hasText(response.getReason()) ? response.getReason() : "AI 审核完成";
+            return new AuditDecision(statusFor(result), result, normalizeRiskLevel(response.getRiskLevel()), reason);
+        } catch (RuntimeException ex) {
+            return new AuditDecision("PENDING_REVIEW", "ERROR", "UNKNOWN", "AI 审核服务暂时不可用，进入人工审核");
         }
-        String result = normalizeResult(response.getResult());
-        String reason = StringUtils.hasText(response.getReason()) ? response.getReason() : "AI 审核完成";
-        return new AuditDecision(statusFor(result), result, normalizeRiskLevel(response.getRiskLevel()), reason);
     }
 
     private AuditDecision localRisk(String title, String description) {

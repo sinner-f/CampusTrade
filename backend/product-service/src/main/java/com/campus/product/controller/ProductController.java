@@ -132,4 +132,14 @@ public class ProductController {
         productService.markSold(productId, gatewayHeaders.requireUser(userId, internalToken));
         return Result.success(null);
     }
+
+    @PutMapping("/{productId}/relist")
+    public Result<Void> relist(
+        @PathVariable Long productId,
+        @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
+        @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken
+    ) {
+        productService.relist(productId, gatewayHeaders.requireUser(userId, internalToken));
+        return Result.success(null);
+    }
 }

@@ -8,6 +8,7 @@ import ProductDetail from '@/pages/ProductDetail';
 import ProductEdit from '@/pages/ProductEdit';
 import Publish from '@/pages/Publish';
 import Messages from '@/pages/Messages';
+import Orders from '@/pages/Orders';
 import Favorites from '@/pages/Favorites';
 import Profile from '@/pages/Profile';
 import Admin from '@/pages/Admin';
@@ -52,6 +53,7 @@ export const router = createBrowserRouter([
           { path: 'publish', element: <Publish /> },
           { path: 'products/:id/edit', element: <ProductEdit /> },
           { path: 'messages', element: <Messages /> },
+          { path: 'orders', element: <Orders /> },
           { path: 'favorites', element: <Favorites /> },
           { path: 'profile', element: <Profile /> },
         ],

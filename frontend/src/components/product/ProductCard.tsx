@@ -49,7 +49,7 @@ export function ProductCard({ product, initialFavorited = false, onFavoriteChang
 
   return (
     <Link to={`/products/${product.id}`} className="block h-full">
-      <article className="bg-surface-container-lowest rounded-xl overflow-hidden border border-hairline hover:shadow-soft transition-shadow duration-300 group cursor-pointer flex flex-col h-full relative">
+      <article className="bg-surface-container-lowest rounded-xl overflow-hidden border border-hairline hover:shadow-soft transition-shadow duration-300 group cursor-pointer flex flex-col h-[340px] relative">
         <button
           type="button"
           disabled={favoriteLoading}
@@ -60,7 +60,7 @@ export function ProductCard({ product, initialFavorited = false, onFavoriteChang
         >
           <Heart className={`w-[18px] h-[18px] ${favorited ? 'fill-error text-error' : ''}`} />
         </button>
-        <div className="relative w-full aspect-[4/3] bg-surface-container">
+        <div className="relative w-full h-[180px] shrink-0 bg-surface-container overflow-hidden">
           {product.coverImage ? (
             <img
               src={product.coverImage}

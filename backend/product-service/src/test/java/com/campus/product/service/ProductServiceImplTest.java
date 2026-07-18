@@ -172,6 +172,27 @@ class ProductServiceImplTest {
         assertThat(productCaptor.getValue().getOffShelfAt()).isNotNull();
     }
 
+    @Test
+    void updateStatusStoresSoldTimeAndClearsOffShelfTimeWhenBackOnSale() {
+        ProductMapper productMapper = mock(ProductMapper.class);
+        Product product = new Product();
+        product.setId(88L);
+        product.setSellerId(18L);
+        product.setStatus("OFF_SHELF");
+        product.setOffShelfAt(java.time.LocalDateTime.now().minusDays(1));
+        when(productMapper.selectById(88L)).thenReturn(product);
+        ProductService service = service(productMapper, mock(ProductImageMapper.class), mock(ProductAuditLogMapper.class),
+            categoryMapper(true), userClient("NORMAL"), mock(FileClient.class));
+
+        service.updateStatus(88L, "ON_SALE");
+        service.updateStatus(88L, "SOLD");
+
+        ArgumentCaptor<Product> productCaptor = ArgumentCaptor.forClass(Product.class);
+        verify(productMapper, org.mockito.Mockito.times(2)).updateById(productCaptor.capture());
+        assertThat(productCaptor.getAllValues().get(0).getOffShelfAt()).isNull();
+        assertThat(productCaptor.getAllValues().get(1).getSoldAt()).isNotNull();
+    }
+
     private ProductService service(ProductMapper productMapper,
                                    ProductImageMapper imageMapper,
                                    ProductAuditLogMapper auditLogMapper,

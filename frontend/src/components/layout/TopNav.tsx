@@ -1,5 +1,8 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LogOut, Search, UserCircle } from "lucide-react";
+import * as messageApi from "@/api/messageApi";
+import * as orderApi from "@/api/orderApi";
 import { cn } from "@/lib/utils";
 import { authStore, useAuthStore } from "@/store/authStore";
 
@@ -7,6 +10,52 @@ export function TopNav() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const [hasUnread, setHasUnread] = useState(false);
+  const [hasPendingOrder, setHasPendingOrder] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      setHasUnread(false);
+      return;
+    }
+    let cancelled = false;
+    function check() {
+      messageApi.getConversations({ page: 1, size: 50 })
+        .then((res) => {
+          if (cancelled) return;
+          const total = res.data.data.records.reduce((sum, c) => sum + (c.unreadCount ?? 0), 0);
+          setHasUnread(total > 0);
+        })
+        .catch(() => undefined);
+    }
+    check();
+    const interval = setInterval(check, 15000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) {
+      setHasPendingOrder(false);
+      return;
+    }
+    let cancelled = false;
+    function check() {
+      Promise.all([
+        orderApi.listOrders({ role: 'seller', status: 'PENDING', page: 1, size: 1 }),
+        orderApi.listOrders({ role: 'buyer', status: 'PENDING', page: 1, size: 1 }),
+      ])
+        .then(([sellerRes, buyerRes]) => {
+          if (cancelled) return;
+          const sellerTotal = sellerRes.data.data.total ?? 0;
+          const buyerTotal = buyerRes.data.data.total ?? 0;
+          setHasPendingOrder(sellerTotal + buyerTotal > 0);
+        })
+        .catch(() => undefined);
+    }
+    check();
+    const interval = setInterval(check, 15000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [user]);
 
   const navLinks = [
     { name: "首页", path: "/" },
@@ -38,13 +87,19 @@ export function TopNav() {
                 key={link.path}
                 to={link.path}
                 className={cn(
-                  "font-body-md text-[16px] transition-colors cursor-pointer active:opacity-80 py-5 flex flex-col justify-center h-16",
+                  "font-body-md text-[16px] transition-colors cursor-pointer active:opacity-80 py-5 flex flex-col justify-center h-16 relative",
                   isActive
                     ? "text-primary font-bold border-b-2 border-primary"
                     : "text-on-surface-variant hover:text-primary"
                 )}
               >
                 {link.name}
+                {link.path === "/messages" && hasUnread && location.pathname !== "/messages" && (
+                  <span className="absolute top-3 right-[-6px] w-2.5 h-2.5 bg-error rounded-full border-2 border-surface-container-lowest" />
+                )}
+                {link.path === "/profile" && hasPendingOrder && location.pathname !== "/profile" && location.pathname !== "/orders" && (
+                  <span className="absolute top-3 right-[-6px] w-2.5 h-2.5 bg-error rounded-full border-2 border-surface-container-lowest" />
+                )}
               </Link>
             );
           })}

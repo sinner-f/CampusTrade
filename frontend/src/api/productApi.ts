@@ -36,3 +36,7 @@ export function offShelfProduct(productId: number) {
 export function markSold(productId: number) {
   return request.put<ApiResponse<null>>(`/products/${productId}/sold`);
 }
+
+export function relistProduct(productId: number) {
+  return request.put<ApiResponse<null>>(`/products/${productId}/relist`);
+}

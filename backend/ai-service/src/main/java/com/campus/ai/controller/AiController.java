@@ -39,12 +39,11 @@ public class AiController {
     public Result<GenerateDescriptionResponse> generateDescription(@Valid @RequestBody GenerateDescriptionRequest request,
                                                                    @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
                                                                    @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken) {
-        if (request.getUserId() == null) {
-            request.setUserId(gatewayHeaders.requireUser(userId, internalToken));
-        }
-        if (request.getUserId() == null) {
+        Long trustedUserId = gatewayHeaders.requireUser(userId, internalToken);
+        if (trustedUserId == null) {
             throw new BusinessException(ResultCode.UNAUTHORIZED, "用户身份不能为空");
         }
+        request.setUserId(trustedUserId);
         return Result.success(generateService.generate(request));
     }
 
@@ -52,9 +51,11 @@ public class AiController {
     public Result<AuditContentResponse> auditContent(@Valid @RequestBody AuditContentRequest request,
                                                      @RequestHeader(value = SecurityConstants.USER_ID_HEADER, required = false) Long userId,
                                                      @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String internalToken) {
-        if (request.getUserId() == null) {
-            request.setUserId(gatewayHeaders.requireUser(userId, internalToken));
+        Long trustedUserId = gatewayHeaders.requireUser(userId, internalToken);
+        if (trustedUserId == null) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "用户身份不能为空");
         }
+        request.setUserId(trustedUserId);
         return Result.success(auditService.audit(request));
     }
 }

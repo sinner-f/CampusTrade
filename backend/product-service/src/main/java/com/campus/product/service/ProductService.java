@@ -23,6 +23,8 @@ public interface ProductService {
 
     void offShelf(Long productId, Long userId, String role);
 
+    void relist(Long productId, Long userId);
+
     void markSold(Long productId, Long userId);
 
     ProductDetailResponse internalDetail(Long productId);

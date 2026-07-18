@@ -25,7 +25,7 @@ public class HttpProductClient implements ProductClient {
     private final String internalToken;
 
     public HttpProductClient(RestTemplate restTemplate,
-                             @Value("${services.product.base-url:http://localhost:8104}") String baseUrl,
+                             @Value("${services.product.base-url:http://localhost:8103}") String baseUrl,
                              @Value("${security.internal-token}") String internalToken) {
         this.restTemplate = restTemplate;
         this.baseUrl = baseUrl;

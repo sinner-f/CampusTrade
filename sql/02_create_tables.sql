@@ -98,6 +98,31 @@ CREATE TABLE IF NOT EXISTS product_image (
   UNIQUE KEY uk_product_image_sort (product_id, sort_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商品图片表';
 
+CREATE TABLE IF NOT EXISTS product_order (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '订单ID',
+  product_id BIGINT UNSIGNED NOT NULL COMMENT '商品ID',
+  buyer_id BIGINT UNSIGNED NOT NULL COMMENT '买家ID',
+  seller_id BIGINT UNSIGNED NOT NULL COMMENT '卖家ID',
+  price DECIMAL(10,2) NOT NULL COMMENT '下单价格',
+  status VARCHAR(20) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/ACCEPTED/COMPLETED/REJECTED/CANCELLED',
+  remark VARCHAR(200) NULL COMMENT '买家留言',
+  reject_reason VARCHAR(255) NULL COMMENT '拒绝原因',
+  active_product_id BIGINT UNSIGNED GENERATED ALWAYS AS (
+    CASE WHEN status IN ('PENDING', 'ACCEPTED') THEN product_id ELSE NULL END
+  ) STORED COMMENT '活跃订单唯一约束辅助列',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  accepted_at DATETIME NULL COMMENT '接单时间',
+  completed_at DATETIME NULL COMMENT '完成时间',
+  cancelled_at DATETIME NULL COMMENT '取消时间',
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_product_order_active_product (active_product_id),
+  KEY idx_product_order_product (product_id),
+  KEY idx_product_order_buyer (buyer_id, status, created_at),
+  KEY idx_product_order_seller (seller_id, status, created_at),
+  KEY idx_product_order_status_created (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商品订单表';
+
 CREATE TABLE IF NOT EXISTS product_audit_log (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '日志ID',
   product_id BIGINT UNSIGNED NOT NULL COMMENT '商品ID',
@@ -244,4 +269,3 @@ CREATE TABLE IF NOT EXISTS admin_operation_log (
   KEY idx_admin_log_admin_created (admin_id, created_at),
   KEY idx_admin_log_target (target_type, target_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='管理员操作日志表';
-

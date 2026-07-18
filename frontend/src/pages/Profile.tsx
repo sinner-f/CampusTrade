@@ -1,12 +1,14 @@
-import { User, Package, Heart, Settings, LogOut } from "lucide-react";
+import { User, Package, Heart, Settings, LogOut, RotateCcw } from "lucide-react";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import * as favoriteApi from "@/api/favoriteApi";
 import * as messageApi from "@/api/messageApi";
+import * as orderApi from "@/api/orderApi";
 import * as productApi from "@/api/productApi";
 import { authStore, useAuthStore } from "@/store/authStore";
 import type { ProductListItem } from "@/types/product";
+import { STATUS_LABELS } from "@/utils/constants";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -21,6 +23,8 @@ export default function Profile() {
   const [conversationTotal, setConversationTotal] = useState(0);
   const [onSaleTotal, setOnSaleTotal] = useState(0);
   const [myProducts, setMyProducts] = useState<ProductListItem[]>([]);
+  const [relistLoading, setRelistLoading] = useState<number | null>(null);
+  const [hasPendingOrder, setHasPendingOrder] = useState(false);
 
   useEffect(() => {
     if (token && !user && !loading) {
@@ -44,15 +48,28 @@ export default function Profile() {
     messageApi.getConversations({ page: 1, size: 1 })
       .then((response) => setConversationTotal(response.data.data.total))
       .catch(() => setConversationTotal(0));
-    productApi.listProducts({ page: 1, size: 4, status: 'ON_SALE', sellerId: user.id })
+    productApi.listProducts({ page: 1, size: 10, sellerId: user.id })
       .then((response) => {
-        setOnSaleTotal(response.data.data.total);
+        setOnSaleTotal(response.data.data.records.filter((p) => p.status === 'ON_SALE').length);
         setMyProducts(response.data.data.records);
       })
       .catch(() => {
         setOnSaleTotal(0);
         setMyProducts([]);
       });
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    Promise.all([
+      orderApi.listOrders({ role: 'seller', status: 'PENDING', page: 1, size: 1 }),
+      orderApi.listOrders({ role: 'buyer', status: 'PENDING', page: 1, size: 1 }),
+    ])
+      .then(([sellerRes, buyerRes]) => {
+        const total = (sellerRes.data.data.total ?? 0) + (buyerRes.data.data.total ?? 0);
+        setHasPendingOrder(total > 0);
+      })
+      .catch(() => setHasPendingOrder(false));
   }, [user]);
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
@@ -75,6 +92,23 @@ export default function Profile() {
   async function handleLogout() {
     await authStore.logout();
     navigate("/login", { replace: true });
+  }
+
+  async function handleRelist(productId: number) {
+    if (!window.confirm("确认重新上架该商品？")) return;
+    setRelistLoading(productId);
+    try {
+      await productApi.relistProduct(productId);
+      if (user) {
+        const response = await productApi.listProducts({ page: 1, size: 10, sellerId: user.id });
+        setMyProducts(response.data.data.records);
+        setOnSaleTotal(response.data.data.records.filter((p) => p.status === 'ON_SALE').length);
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "重新上架失败");
+    } finally {
+      setRelistLoading(null);
+    }
   }
 
   if (loading && !user) {
@@ -190,17 +224,41 @@ export default function Profile() {
         {myProducts.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {myProducts.map((product) => (
-              <Link key={product.id} to={`/products/${product.id}`} className="flex items-center gap-3 p-3 rounded-lg border border-hairline hover:bg-surface-soft transition-colors">
-                {product.coverImage ? (
-                  <img src={product.coverImage} alt={product.title} className="w-14 h-14 rounded-lg object-cover" />
-                ) : (
-                  <div className="w-14 h-14 rounded-lg bg-surface-container flex items-center justify-center text-muted">图</div>
-                )}
-                <div className="min-w-0">
-                  <p className="font-label-md text-[14px] text-on-surface truncate">{product.title}</p>
-                  <p className="font-price-display text-[16px] text-primary mt-1">¥{Number(product.price).toLocaleString()}</p>
+              <div key={product.id} className="flex items-center gap-3 p-3 rounded-lg border border-hairline hover:bg-surface-soft transition-colors">
+                <Link to={`/products/${product.id}`} className="flex items-center gap-3 flex-1 min-w-0">
+                  {product.coverImage ? (
+                    <img src={product.coverImage} alt={product.title} className="w-14 h-14 rounded-lg object-cover" />
+                  ) : (
+                    <div className="w-14 h-14 rounded-lg bg-surface-container flex items-center justify-center text-muted">图</div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-label-md text-[14px] text-on-surface truncate">{product.title}</p>
+                    <p className="font-price-display text-[16px] text-primary mt-1">¥{Number(product.price).toLocaleString()}</p>
+                  </div>
+                </Link>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className={`px-2 py-1 rounded-full text-[12px] font-label-sm ${
+                    product.status === 'ON_SALE' ? 'bg-green-100 text-green-700' :
+                    product.status === 'OFF_SHELF' ? 'bg-gray-100 text-gray-600' :
+                    product.status === 'SOLD' ? 'bg-blue-100 text-blue-700' :
+                    product.status === 'REJECTED' ? 'bg-red-100 text-red-700' :
+                    'bg-yellow-100 text-yellow-700'
+                  }`}>
+                    {STATUS_LABELS[product.status] ?? product.status}
+                  </span>
+                  {product.status === 'OFF_SHELF' && (
+                    <button
+                      type="button"
+                      disabled={relistLoading === product.id}
+                      onClick={() => handleRelist(product.id)}
+                      className="p-1.5 rounded-full border border-primary text-primary hover:bg-primary/10 disabled:opacity-50"
+                      title="重新上架"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
-              </Link>
+              </div>
             ))}
           </div>
         ) : (
@@ -210,6 +268,15 @@ export default function Profile() {
 
       {/* Quick Actions */}
       <div className="bg-surface-container-lowest rounded-xl border border-hairline shadow-soft divide-y divide-hairline">
+        <Link to="/orders" className="flex items-center justify-between px-6 py-4 hover:bg-surface-soft transition-colors">
+          <span className="font-label-md text-[14px] text-on-surface flex items-center gap-2 relative">
+            我的订单
+            {hasPendingOrder && (
+              <span className="w-2.5 h-2.5 bg-error rounded-full" />
+            )}
+          </span>
+          <span className="text-muted text-[14px]">→</span>
+        </Link>
         <Link to="/publish" className="flex items-center justify-between px-6 py-4 hover:bg-surface-soft transition-colors">
           <span className="font-label-md text-[14px] text-on-surface">我发布的商品</span>
           <span className="text-muted text-[14px]">→</span>

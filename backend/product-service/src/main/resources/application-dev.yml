@@ -16,6 +16,8 @@ security:
 services:
   ai:
     base-url: ${AI_SERVICE_BASE_URL:http://localhost:8105}
+  message:
+    base-url: ${MESSAGE_SERVICE_BASE_URL:http://localhost:8106}
 
 logging:
   level:

@@ -7,8 +7,7 @@ import com.campus.common.exception.BusinessException;
 import com.campus.common.result.ResultCode;
 import com.campus.product.dto.FileInfoResponse;
 import com.campus.product.dto.InternalApiResponse;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
+import java.net.URI;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -17,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @Component
 public class HttpFileClient implements FileClient {
@@ -35,9 +35,12 @@ public class HttpFileClient implements FileClient {
     @Override
     public FileInfoResponse getInfo(String url) {
         try {
-            String encodedUrl = URLEncoder.encode(url, StandardCharsets.UTF_8);
+            URI uri = UriComponentsBuilder.fromHttpUrl(baseUrl + "/internal/v1/files/info")
+                .queryParam("url", url)
+                .build()
+                .toUri();
             ResponseEntity<InternalApiResponse<FileInfoResponse>> response = restTemplate.exchange(
-                baseUrl + "/internal/v1/files/info?url=" + encodedUrl,
+                uri,
                 HttpMethod.GET,
                 entity(),
                 new ParameterizedTypeReference<InternalApiResponse<FileInfoResponse>>() {}

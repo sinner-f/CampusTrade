@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronRight, Eye, Flag, Heart, MessageCircle, Pencil, Tag, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, Eye, Flag, Heart, MessageCircle, Pencil, ShoppingCart, Tag, Trash2 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import * as favoriteApi from '@/api/favoriteApi';
 import * as messageApi from '@/api/messageApi';
+import * as orderApi from '@/api/orderApi';
 import * as productApi from '@/api/productApi';
 import * as reportApi from '@/api/reportApi';
 import { useAuthStore } from '@/store/authStore';
@@ -24,6 +25,10 @@ export default function ProductDetail() {
   const [reportReason, setReportReason] = useState('');
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [reportStatus, setReportStatus] = useState('');
+  const [orderModalOpen, setOrderModalOpen] = useState(false);
+  const [orderRemark, setOrderRemark] = useState('');
+  const [orderLoading, setOrderLoading] = useState(false);
+  const [orderSuccess, setOrderSuccess] = useState(false);
 
   const productId = Number(id);
   const isOwner = Boolean(user && product && user.id === product.sellerId);
@@ -125,8 +130,7 @@ export default function ProductDetail() {
         targetId: product.id,
         reason: reportReason,
       });
-      setReportStatus('举报已提交，当前状态：待处理');
-      closeReportModal();
+      setReportStatus('success');
     } catch (err) {
       setReportStatus(err instanceof Error ? err.message : '举报提交失败');
     } finally {
@@ -137,6 +141,30 @@ export default function ProductDetail() {
   function closeReportModal() {
     setReportOpen(false);
     setReportReason('');
+    setReportStatus('');
+  }
+
+  function closeOrderModal() {
+    setOrderModalOpen(false);
+    setOrderRemark('');
+    setOrderSuccess(false);
+  }
+
+  async function handleBuy() {
+    if (!product) return;
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    setOrderLoading(true);
+    try {
+      await orderApi.createOrder({ productId: product.id, remark: orderRemark.trim() || undefined });
+      setOrderSuccess(true);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : '下单失败');
+    } finally {
+      setOrderLoading(false);
+    }
   }
 
   if (loading) {
@@ -218,7 +246,18 @@ export default function ProductDetail() {
                 </button>
               </div>
             ) : (
-              <div className="mt-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="mt-auto grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button
+                  type="button"
+                  disabled={product.status !== 'ON_SALE'}
+                  onClick={() => {
+                    if (!user) { navigate('/login'); return; }
+                    setOrderModalOpen(true);
+                  }}
+                  className="bg-primary text-on-primary font-label-md text-[14px] py-3 rounded-full flex items-center justify-center gap-2 hover:bg-surface-tint shadow-md disabled:opacity-50"
+                >
+                  <ShoppingCart className="w-5 h-5" /> 立即购买
+                </button>
                 <button
                   type="button"
                   disabled={favoriteLoading}
@@ -231,7 +270,7 @@ export default function ProductDetail() {
                   type="button"
                   disabled={contactLoading}
                   onClick={handleContactSeller}
-                  className="bg-primary text-on-primary font-label-md text-[14px] py-3 rounded-full flex items-center justify-center gap-2 hover:bg-surface-tint shadow-md disabled:opacity-60"
+                  className="border border-primary text-primary font-label-md text-[14px] py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   <MessageCircle className="w-5 h-5" /> {contactLoading ? '进入中...' : '联系卖家'}
                 </button>
@@ -244,14 +283,11 @@ export default function ProductDetail() {
                     }
                     setReportOpen(true);
                   }}
-                  className="sm:col-span-2 border border-error/30 text-error font-label-md text-[14px] py-3 rounded-full flex items-center justify-center gap-2 hover:bg-error/10"
+                  className="sm:col-span-3 border border-error/30 text-error font-label-md text-[14px] py-3 rounded-full flex items-center justify-center gap-2 hover:bg-error/10"
                 >
                   <Flag className="w-4 h-4" /> 举报商品
                 </button>
               </div>
-            )}
-            {reportStatus && (
-              <p className="mt-4 text-center text-[13px] text-on-surface-variant">{reportStatus}</p>
             )}
           </div>
         </div>
@@ -277,35 +313,104 @@ export default function ProductDetail() {
             aria-labelledby="report-product-title"
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <div className="flex items-center gap-2 mb-4">
-              <Flag className="w-5 h-5 text-error" />
-              <h2 id="report-product-title" className="font-display-md text-[20px] text-on-surface">举报商品</h2>
-            </div>
-            <textarea
-              value={reportReason}
-              onChange={(event) => setReportReason(event.target.value)}
-              rows={5}
-              maxLength={255}
-              placeholder="请说明举报原因，5-255 个字符"
-              className="w-full rounded-lg border border-hairline bg-surface-soft px-4 py-3 text-[14px] outline-none focus:border-primary"
-            />
-            <div className="mt-4 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={closeReportModal}
-                className="px-4 py-2 rounded-full border border-hairline text-on-surface-variant text-[14px]"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                disabled={reportSubmitting || reportReason.trim().length < 5}
-                onClick={handleReportSubmit}
-                className="px-5 py-2 rounded-full bg-error text-white text-[14px] disabled:opacity-50"
-              >
-                {reportSubmitting ? '提交中...' : '提交举报'}
-              </button>
-            </div>
+            {reportStatus === 'success' ? (
+              <div className="text-center py-4">
+                <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-green-100 flex items-center justify-center">
+                  <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <h2 className="font-display-md text-[18px] text-on-surface mb-1">举报已提交</h2>
+                <p className="text-[13px] text-on-surface-variant mb-4">当前状态：待处理，管理员会尽快审核</p>
+                <button
+                  type="button"
+                  onClick={closeReportModal}
+                  className="px-6 py-2 rounded-full bg-primary text-on-primary text-[14px]"
+                >
+                  知道了
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center gap-2 mb-4">
+                  <Flag className="w-5 h-5 text-error" />
+                  <h2 id="report-product-title" className="font-display-md text-[20px] text-on-surface">举报商品</h2>
+                </div>
+                {reportStatus && reportStatus !== 'success' && (
+                  <p className="mb-3 text-[13px] text-error">{reportStatus}</p>
+                )}
+                <textarea
+                  value={reportReason}
+                  onChange={(event) => setReportReason(event.target.value)}
+                  rows={5}
+                  maxLength={255}
+                  placeholder="请说明举报原因，5-255 个字符"
+                  className="w-full rounded-lg border border-hairline bg-surface-soft px-4 py-3 text-[14px] outline-none focus:border-primary"
+                />
+                <div className="mt-4 flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={closeReportModal}
+                    className="px-4 py-2 rounded-full border border-hairline text-on-surface-variant text-[14px]"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    disabled={reportSubmitting || reportReason.trim().length < 5}
+                    onClick={handleReportSubmit}
+                    className="px-5 py-2 rounded-full bg-error text-white text-[14px] disabled:opacity-50"
+                  >
+                    {reportSubmitting ? '提交中...' : '提交举报'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {orderModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center px-4" role="presentation" onMouseDown={closeOrderModal}>
+          <div className="w-full max-w-md rounded-lg bg-surface-container-lowest border border-hairline shadow-soft p-6" role="dialog" aria-modal="true" onMouseDown={(e) => e.stopPropagation()}>
+            {orderSuccess ? (
+              <div className="text-center py-4">
+                <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-green-100 flex items-center justify-center">
+                  <Check className="w-6 h-6 text-green-600" />
+                </div>
+                <h2 className="font-display-md text-[18px] text-on-surface mb-1">下单成功</h2>
+                <p className="text-[13px] text-on-surface-variant mb-4">订单已创建，等待卖家确认</p>
+                <div className="flex gap-3 justify-center">
+                  <button type="button" onClick={closeOrderModal} className="px-6 py-2 rounded-full border border-hairline text-on-surface-variant text-[14px]">继续浏览</button>
+                  <Link to="/orders" className="px-6 py-2 rounded-full bg-primary text-on-primary text-[14px]">查看订单</Link>
+                </div>
+              </div>
+            ) : (
+              <>
+                <h2 className="font-display-md text-[20px] text-on-surface mb-4">确认购买</h2>
+                <div className="flex items-center gap-3 mb-4 p-3 bg-surface-soft rounded-lg">
+                  {product.images?.[0] && <img src={product.images[0]} alt="" className="w-12 h-12 rounded-lg object-cover" />}
+                  <div>
+                    <p className="font-label-md text-[14px] text-on-surface truncate">{product.title}</p>
+                    <p className="font-price-display text-[18px] text-primary">¥{Number(product.price).toLocaleString()}</p>
+                  </div>
+                </div>
+                <textarea
+                  value={orderRemark}
+                  onChange={(e) => setOrderRemark(e.target.value)}
+                  rows={3}
+                  maxLength={200}
+                  placeholder="给卖家留言（可选）"
+                  className="w-full rounded-lg border border-hairline bg-surface-soft px-4 py-3 text-[14px] outline-none focus:border-primary"
+                />
+                <div className="mt-4 flex justify-end gap-3">
+                  <button type="button" onClick={closeOrderModal} className="px-4 py-2 rounded-full border border-hairline text-on-surface-variant text-[14px]">取消</button>
+                  <button type="button" disabled={orderLoading} onClick={handleBuy} className="px-5 py-2 rounded-full bg-primary text-on-primary text-[14px] disabled:opacity-50">
+                    {orderLoading ? '提交中...' : '确认下单'}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

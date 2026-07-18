@@ -9,6 +9,7 @@ coverage/
 *.tsbuildinfo
 
 # Environment
+.env
 .env.local
 .env.*.local
 frontend/.env.production.local
@@ -31,6 +32,8 @@ uploads/**
 !uploads/products/2026/
 !uploads/products/2026/06/
 !uploads/products/2026/06/.gitkeep
+!uploads/products/2026/06/demo-product-1.jpg
+!uploads/products/2026/06/demo-product-2.jpg
 !uploads/avatars/
 !uploads/avatars/.gitkeep
 !uploads/temp/

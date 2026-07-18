@@ -27,4 +27,19 @@ class AiAuditAdapterTest {
         assertThat(decision.getRiskLevel()).isEqualTo("UNKNOWN");
         assertThat(decision.getReason()).contains("AI 服务暂时不可用");
     }
+
+    @Test
+    void aiClientExceptionFallsBackToPendingReview() {
+        AiClient aiClient = (title, description, userId, targetId) -> {
+            throw new IllegalStateException("connection refused");
+        };
+        AiAuditAdapter adapter = new AiAuditAdapter(aiClient);
+
+        AuditDecision decision = adapter.audit("二手书桌", "正常使用痕迹", 18L, null);
+
+        assertThat(decision.getStatus()).isEqualTo("PENDING_REVIEW");
+        assertThat(decision.getAuditResult()).isEqualTo("ERROR");
+        assertThat(decision.getRiskLevel()).isEqualTo("UNKNOWN");
+        assertThat(decision.getReason()).contains("AI 审核服务暂时不可用");
+    }
 }

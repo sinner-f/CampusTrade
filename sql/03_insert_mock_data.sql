@@ -11,10 +11,10 @@ INSERT INTO product_category (id, name, code, sort_order, enabled) VALUES
 ON DUPLICATE KEY UPDATE name = VALUES(name), sort_order = VALUES(sort_order), enabled = VALUES(enabled);
 
 INSERT INTO user_account (id, email, phone, password_hash, nickname, avatar, contact, role, status, register_type, last_login_at) VALUES
-(1, 'admin@example.com', '13800000001', '$2a$10$7EqJtq98hPqEX7fNZaFWoOhi6pLzgHRhPPh0QUGw3A4S.4d7Qp6l2', '管理员', '/uploads/avatars/default-avatar.png', 'admin-wechat', 'ADMIN', 'NORMAL', 'EMAIL', NOW()),
-(2, 'seller@example.com', '13800000002', '$2a$10$7EqJtq98hPqEX7fNZaFWoOhi6pLzgHRhPPh0QUGw3A4S.4d7Qp6l2', '校园卖家', '/uploads/avatars/default-avatar.png', 'seller-wechat', 'USER', 'NORMAL', 'EMAIL', NOW()),
-(3, 'buyer@example.com', '13800000003', '$2a$10$7EqJtq98hPqEX7fNZaFWoOhi6pLzgHRhPPh0QUGw3A4S.4d7Qp6l2', '校园买家', '/uploads/avatars/default-avatar.png', 'buyer-wechat', 'USER', 'NORMAL', 'EMAIL', NOW()),
-(4, 'student004@example.com', '13800000004', '$2a$10$7EqJtq98hPqEX7fNZaFWoOhi6pLzgHRhPPh0QUGw3A4S.4d7Qp6l2', '运动同学', '/uploads/avatars/default-avatar.png', 'sport-wechat', 'USER', 'NORMAL', 'EMAIL', NOW())
+(1, 'admin@example.com', '13800000001', '$2a$10$O22eMwG7F1T8ebxiXInaoeQ3pDrAjlW1kDzH5uvxT8LAhre1NxEwa', '管理员', '/uploads/avatars/default-avatar.svg', 'admin-wechat', 'ADMIN', 'NORMAL', 'EMAIL', NOW()),
+(2, 'seller@example.com', '13800000002', '$2a$10$O22eMwG7F1T8ebxiXInaoeQ3pDrAjlW1kDzH5uvxT8LAhre1NxEwa', '校园卖家', '/uploads/avatars/default-avatar.svg', 'seller-wechat', 'USER', 'NORMAL', 'EMAIL', NOW()),
+(3, 'buyer@example.com', '13800000003', '$2a$10$O22eMwG7F1T8ebxiXInaoeQ3pDrAjlW1kDzH5uvxT8LAhre1NxEwa', '校园买家', '/uploads/avatars/default-avatar.svg', 'buyer-wechat', 'USER', 'NORMAL', 'EMAIL', NOW()),
+(4, 'student004@example.com', '13800000004', '$2a$10$O22eMwG7F1T8ebxiXInaoeQ3pDrAjlW1kDzH5uvxT8LAhre1NxEwa', '运动同学', '/uploads/avatars/default-avatar.svg', 'sport-wechat', 'USER', 'NORMAL', 'EMAIL', NOW())
 ON DUPLICATE KEY UPDATE nickname = VALUES(nickname), avatar = VALUES(avatar), role = VALUES(role), status = VALUES(status);
 
 INSERT INTO product (id, seller_id, title, description, price, category_code, condition_level, status, audit_result, audit_reason, view_count, favorite_count, sold_at, off_shelf_at) VALUES
@@ -31,10 +31,14 @@ INSERT INTO product_image (id, product_id, url, sort_order) VALUES
 ON DUPLICATE KEY UPDATE url = VALUES(url);
 
 INSERT INTO file_record (id, uploader_id, file_type, original_name, stored_name, url, local_path, size_bytes, content_type, status) VALUES
-(3001, 2, 'PRODUCT_IMAGE', 'iphone.jpg', 'demo-product-1.jpg', '/uploads/products/2026/06/demo-product-1.jpg', 'uploads/products/2026/06/demo-product-1.jpg', 1024, 'image/jpeg', 'NORMAL'),
-(3002, 2, 'PRODUCT_IMAGE', 'book.jpg', 'demo-product-2.jpg', '/uploads/products/2026/06/demo-product-2.jpg', 'uploads/products/2026/06/demo-product-2.jpg', 1024, 'image/jpeg', 'NORMAL'),
-(3003, 1, 'AVATAR', 'default-avatar.png', 'default-avatar.png', '/uploads/avatars/default-avatar.png', 'uploads/avatars/default-avatar.png', 512, 'image/png', 'NORMAL')
+(3001, 2, 'PRODUCT_IMAGE', 'phone-demo.jpg', 'demo-product-1.jpg', '/uploads/products/2026/06/demo-product-1.jpg', 'uploads/products/2026/06/demo-product-1.jpg', 22833, 'image/jpeg', 'NORMAL'),
+(3002, 2, 'PRODUCT_IMAGE', 'book-demo.jpg', 'demo-product-2.jpg', '/uploads/products/2026/06/demo-product-2.jpg', 'uploads/products/2026/06/demo-product-2.jpg', 21703, 'image/jpeg', 'NORMAL'),
+(3003, 1, 'AVATAR', 'default-avatar.svg', 'default-avatar.svg', '/uploads/avatars/default-avatar.svg', 'uploads/avatars/default-avatar.svg', 256, 'image/svg+xml', 'NORMAL')
 ON DUPLICATE KEY UPDATE url = VALUES(url), status = VALUES(status);
+
+INSERT INTO product_order (id, product_id, buyer_id, seller_id, price, status, remark, reject_reason, accepted_at, completed_at, cancelled_at) VALUES
+(4501, 1002, 3, 2, 35.00, 'COMPLETED', '演示已完成订单', NULL, NOW(), NOW(), NULL)
+ON DUPLICATE KEY UPDATE status = VALUES(status), remark = VALUES(remark);
 
 INSERT INTO ai_generate_log (id, user_id, request_text, generated_title, generated_desc, model_name, success, error_message) VALUES
 (4001, 2, 'iPhone 13 九成新 128G 蓝色', '九成新 iPhone 13 128G 蓝色', '成色良好，适合日常学习和拍照。', 'deepseek-chat', 1, NULL)

@@ -11,7 +11,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
 
 file:
-  upload-root: ${UPLOAD_ROOT:../uploads}
+  upload-root: ${UPLOAD_ROOT:D:/CampusTrade/uploads}
 
 security:
   internal-token: ${INTERNAL_TOKEN}

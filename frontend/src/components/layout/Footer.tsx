@@ -16,7 +16,7 @@ export function Footer() {
         </li>
       </ul>
       <div className="font-body-sm text-[14px] text-secondary mt-4">
-        © 2024 校园二手交易平台
+        © 2026 校园二手交易平台
       </div>
     </footer>
   );

@@ -49,10 +49,10 @@ public class InternalUserController {
     @GetMapping
     public Result<PageResult<UserInternalResponse>> listUsers(
         @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String token,
-        @RequestParam(required = false) String keyword,
-        @RequestParam(required = false) String status,
-        @RequestParam(defaultValue = "1") long page,
-        @RequestParam(defaultValue = "10") long size
+        @RequestParam(value = "keyword", required = false) String keyword,
+        @RequestParam(value = "status", required = false) String status,
+        @RequestParam(value = "page", defaultValue = "1") long page,
+        @RequestParam(value = "size", defaultValue = "10") long size
     ) {
         checkInternalToken(token);
         return Result.success(userService.listUsers(keyword, status, page, size));
@@ -70,7 +70,7 @@ public class InternalUserController {
     @GetMapping("/by-account")
     public Result<UserInternalResponse> getByAccount(
         @RequestHeader(value = SecurityConstants.INTERNAL_TOKEN_HEADER, required = false) String token,
-        @RequestParam String account
+        @RequestParam(value = "account") String account
     ) {
         checkInternalToken(token);
         return Result.success(userService.getByAccount(account));
